@@ -11,13 +11,13 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 2: Dataset research and validation complete. Event-level synchronization, exact historical scoring and analysis-specific window eligibility still require evidence.
+Phase 3: System architecture and technical design documented. Awaiting approval before implementation or Phase 4.
 
 ## 3. Development Progress
 - [x] Project setup
 - [ ] Literature survey
 - [x] Dataset research and validation
-- [ ] System architecture
+- [x] System architecture and technical design
 - [ ] EEG preprocessing and model training
 - [ ] Attention assessment game
 - [ ] Webcam module
@@ -45,6 +45,7 @@ Phase 2: Dataset research and validation complete. Event-level synchronization, 
 - Version control: Git and GitHub
 - Development: Codex
 - Planning and research: ChatGPT
+- Proposed architecture: local-first capture, clock-verified windows, device-specific EEG adapters, optional local camera processing, calibrated late fusion and abstention, and researcher-reviewed reports.
 - BALLADEER audit: Python 3.12 standard library, read-only local inputs, aggregate output, and explicit technical QC thresholds. Session pairing and event synchronization require different evidence.
 
 ## 6. Datasets
@@ -64,7 +65,7 @@ No experiments conducted yet.
 - The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
 ## 9. Next Step
-Review the Phase 2 findings and confirm the intended temporal outcome and EEG hardware. For event-level reuse, obtain documented alignment anchors and the original scoring and stimulus specifications, then prespecify QC for the planned analysis. Proceed to system architecture and technical design under the recorded user approval.
+Review the Phase 3 design. Confirm the proposed temporal endpoint, independent comparator, hardware and ethics-reviewed study protocol before starting implementation. Wait for user approval before committing Phase 3 or starting Phase 4.
 
 ## 10. Development Log
 
@@ -77,3 +78,6 @@ Review the Phase 2 findings and confirm the intended temporal outcome and EEG ha
 - Produced the three Phase 2 research documents after reviewing the literature, official release metadata and supplied local files. No training or implementation was undertaken.
 
 - Completed the full BALLADEER audit using the aggregate-only scripts/audit_balladeer.py. The full scan, targeted 256 Hz counter recheck, behavior-only validation and synthetic fixtures passed. Added verified cohort, EEG, pairing, timing, scoring and gaze results to the existing research documents. Reviewed deliverables for publication and replaced machine-specific paths with local configuration variables.
+
+- Pushed Phase 2 commit 83d71ab7a0080725675c66c0ba14abdc3c8c4080 to origin/main. Verified a clean and synchronized worktree before starting Phase 3.
+- Documented the proposed architecture, data contracts, fusion, validation, and implementation sequence. See [architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [implementation plan](IMPLEMENTATION_PLAN.md). Implementation, data collection and model evaluation remain pending.
