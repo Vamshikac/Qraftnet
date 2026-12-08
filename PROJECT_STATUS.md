@@ -11,12 +11,12 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 1: Project setup complete locally. Awaiting user approval for a commit, push, or Phase 2.
+Phase 2: Dataset research and validation complete. Event-level synchronization, exact historical scoring and analysis-specific window eligibility still require evidence.
 
 ## 3. Development Progress
 - [x] Project setup
 - [ ] Literature survey
-- [ ] Dataset research and validation
+- [x] Dataset research and validation
 - [ ] System architecture
 - [ ] EEG preprocessing and model training
 - [ ] Attention assessment game
@@ -45,19 +45,26 @@ Phase 1: Project setup complete locally. Awaiting user approval for a commit, pu
 - Version control: Git and GitHub
 - Development: Codex
 - Planning and research: ChatGPT
+- BALLADEER audit: Python 3.12 standard library, read-only local inputs, aggregate output, and explicit technical QC thresholds. Session pairing and event synchronization require different evidence.
 
 ## 6. Datasets
-- BALLADEER: To be investigated
+- BALLADEER: Public Figshare v2, CC BY 4.0. The supplied archive and extracted copy were inspected in place. See [the research and inventory report](docs/research/BALLADEER_RESEARCH.md) for reproducible audit instructions.
+- Matched the local ZIP against both Figshare version checksums and verified 1,927 extracted entry sizes. Audited all 683 EEG CSVs and 108,768,505 rows, and verified 546 baseline pairs across 153 unique participants. Eleven participants pass the stricter artifact sensitivity screen. Exact event synchronization is unverified.
+- Local records support EEG and behavior research with task-specific pairing checks. Tobii gaze is available in limited forms. The proposed webcam branch and local population validation require paired data with the intended setup.
+- [Feature mapping](docs/research/DATASET_FEATURE_MAPPING.md) and [limitations](docs/research/DATASET_LIMITATIONS.md) document source definitions and decisions for later research.
 - Additional EEG datasets: To be investigated
 
 ## 7. Experimental Results
 No experiments conducted yet.
 
 ## 8. Known Issues
-None currently identified.
+- Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
+- Same-session paths identify 153 unique candidate participants. Available timing data do not independently validate event-level lag or drift. The Robots block exports and Tobii object logs do not supply a shared trigger.
+- The published Robots working-speed formulation could not be reproduced from the decimal block fields and maxBots values using the tested transformations. Per-session stimulus layouts, exact block scoring, and the release build remain undocumented.
+- The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
 ## 9. Next Step
-Review the local Phase 1 changes. Wait for user approval before committing, pushing, or starting Phase 2.
+Review the Phase 2 findings and confirm the intended temporal outcome and EEG hardware. For event-level reuse, obtain documented alignment anchors and the original scoring and stimulus specifications, then prespecify QC for the planned analysis. Proceed to system architecture and technical design under the recorded user approval.
 
 ## 10. Development Log
 
@@ -65,3 +72,8 @@ Review the local Phase 1 changes. Wait for user approval before committing, push
 - Decided to restart QRAFT-Net from scratch.
 - Previous implementation will not be reused automatically.
 - Completed and verified the local Phase 1 setup. Dataset research, implementation, and experiments remain pending.
+
+- Pushed Phase 1 commit fe8d9a53565b2267b30e3305e5431c92bb69ac73 to origin/main and verified the local worktree was clean with matching local and remote hashes before starting Phase 2.
+- Produced the three Phase 2 research documents after reviewing the literature, official release metadata and supplied local files. No training or implementation was undertaken.
+
+- Completed the full BALLADEER audit using the aggregate-only scripts/audit_balladeer.py. The full scan, targeted 256 Hz counter recheck, behavior-only validation and synthetic fixtures passed. Added verified cohort, EEG, pairing, timing, scoring and gaze results to the existing research documents. Reviewed deliverables for publication and replaced machine-specific paths with local configuration variables.
