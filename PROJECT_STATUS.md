@@ -11,13 +11,14 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 3: System architecture and technical design documented. Awaiting approval before implementation or Phase 4.
+Phase 4.1: EEG data loading and validation implemented and verified. Awaiting approval before committing or starting Phase 4.2.
 
 ## 3. Development Progress
 - [x] Project setup
 - [ ] Literature survey
 - [x] Dataset research and validation
 - [x] System architecture and technical design
+- [x] EEG data loading and validation (Phase 4.1)
 - [ ] EEG preprocessing and model training
 - [ ] Attention assessment game
 - [ ] Webcam module
@@ -38,6 +39,29 @@ Phase 3: System architecture and technical design documented. Awaiting approval 
 - The virtual environment's interpreter reported Python 3.12.10, resolved its prefix to .venv, and had a distinct base prefix. Imports of pathlib, ssl, and sqlite3 succeeded.
 - Git ignore checks passed for 15 paths expected to be ignored and five paths expected to remain visible.
 - Git status on main showed the local setup files as unstaged changes. Git excluded .venv from the normal status output.
+
+### Phase 4.1 EEG loader and verification
+
+- Added reusable EEG contracts and a read-only BALLADEER adapter. The adapter streams native EEG samples, retains the condition, participant and session association internally, and separates recruitment from released assessment status, including undetermined labels.
+- Supports CGX Quick-32r at 500 Hz with 29 scalp channels and Emotiv EPOC X/Plus at 128 or 256 Hz with 14 scalp channels. Preserves native clocks and auxiliary column metadata. The loader accepts multi-stream Emotiv rate metadata and the verified alternate CogniFit filename convention.
+- Added an aggregate-only validation CLI. It reports coded inventory exclusions and header or sample issues. It checks dimensions, declared Emotiv sample count and endpoints, finite samples, primary timestamp order, and device-specific packet counters. Timestamp gaps, counter discontinuities and effective rate deviations are flagged separately from fatal errors.
+- Python 3.12.10 with the standard library was sufficient. No third-party dependencies were installed. All 14 synthetic tests passed, including the CLI identifier-redaction test.
+- Read-only BALLADEER integration recognized all 683 recording headers across nine condition/device/rate strata, with 107 missing EEG opportunities reported. One recording per stratum passed full streaming validation, covering 1,947,059 rows. One 256 Hz CogniFit recording produced one timestamp-gap warning and one counter-discontinuity warning. This Phase 4.1 integration checked representative samples, while the separate Phase 2 audit scanned the full corpus.
+
+Run the synthetic suite from the repository root:
+
+~~~powershell
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
+& .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+~~~
+
+Set BALLADEER_DATASET_DIR to the extracted directory outside the repository. Validate all headers and one recording per stratum using:
+
+~~~powershell
+& .\.venv\Scripts\python.exe -B scripts/validate_balladeer_eeg.py --representative
+~~~
+
+Omit --representative to stream all recognized recordings. The report contains aggregate counts only. Reference identity and inter-stream alignment remain unverified. Gap warnings do not authorize joining spans or treating them as continuous. No filtering, features or modeling are implemented.
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
@@ -65,7 +89,7 @@ No experiments conducted yet.
 - The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
 ## 9. Next Step
-Review the Phase 3 design. Confirm the proposed temporal endpoint, independent comparator, hardware and ethics-reviewed study protocol before starting implementation. Wait for user approval before committing Phase 3 or starting Phase 4.
+Review Phase 4.1 and approve its commit separately. Before Phase 4.2, confirm the device-specific preprocessing and window eligibility criteria, including reference provenance and how gaps split continuous EEG spans. Wait for approval before starting Phase 4.2.
 
 ## 10. Development Log
 
@@ -81,3 +105,5 @@ Review the Phase 3 design. Confirm the proposed temporal endpoint, independent c
 
 - Pushed Phase 2 commit 83d71ab7a0080725675c66c0ba14abdc3c8c4080 to origin/main. Verified a clean and synchronized worktree before starting Phase 3.
 - Documented the proposed architecture, data contracts, fusion, validation, and implementation sequence. See [architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [implementation plan](IMPLEMENTATION_PLAN.md). Implementation, data collection and model evaluation remain pending.
+- Pushed Phase 3 commit 45dc622287098e7e2b6f0e2a79f020eadd27f271 to origin/main and verified a clean and synchronized branch before Phase 4.1.
+- Implemented and verified the read-only EEG loader with synthetic fixtures and representative BALLADEER recordings. Phase 4.1 changes remain unstaged.
