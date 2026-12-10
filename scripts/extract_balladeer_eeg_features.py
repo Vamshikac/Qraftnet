@@ -23,7 +23,7 @@ MIN_WINDOWS = 3
 
 
 def inspect(job):
-    root, recording, metadata, destination = job
+    root, recording, metadata, destination, recording_only = job
     dataset = BalladeerDataset(root)
     coverage = Coverage()
     settings = Settings.for_device(metadata)
@@ -32,7 +32,7 @@ def inspect(job):
         for window in assess(dataset.quality_samples(recording), metadata, settings, coverage):
             if window.usable:
                 windows.append(extract_window(window, metadata.rate_hz))
-                if destination is not None:
+                if destination is not None and not recording_only:
                     quality.append((window.start, window.stop, window.usable_channel_fraction,
                                     window.reasons, window.finite_fraction,
                                     window.peak_to_peak_uv, window.max_step_uv))
@@ -59,13 +59,13 @@ def inspect(job):
         reasons[reason] += 1
     if destination is not None and len(matrix):
         try:
-            export(destination, recording, metadata, settings, matrix, quality, summary, coverage, has_summary)
+            export(destination, recording, metadata, settings, matrix, quality, summary, coverage, has_summary, recording_only)
         except OSError:
             return None, "feature_export_failed"
     return (counts, reasons, coverage.channel_reasons, coverage.rejected_window_reasons), None
 
 
-def export(destination, recording, metadata, settings, matrix, quality, summary, coverage, has_summary):
+def export(destination, recording, metadata, settings, matrix, quality, summary, coverage, has_summary, recording_only):
     # The directory is private to this run. Publish each archive only after it closes.
     final = destination / f"{uuid4().hex}.npz"
     pending = final.with_suffix(".partial")
@@ -78,11 +78,16 @@ def export(destination, recording, metadata, settings, matrix, quality, summary,
     }
     try:
         with pending.open("xb") as handle:
-            np.savez_compressed(handle, windows=matrix, recording_median=summary.median,
-                                valid_window_counts=summary.valid_window_counts,
-                                window_qc=np.asarray(json.dumps(quality, allow_nan=False)),
-                                recording_qc=np.asarray(json.dumps(asdict_coverage(coverage))),
-                                metadata=np.asarray(json.dumps(provenance)))
+            payload = {
+                "recording_median": summary.median,
+                "valid_window_counts": summary.valid_window_counts,
+                "recording_qc": np.asarray(json.dumps(asdict_coverage(coverage))),
+                "metadata": np.asarray(json.dumps(provenance)),
+            }
+            if not recording_only:
+                payload["windows"] = matrix
+                payload["window_qc"] = np.asarray(json.dumps(quality, allow_nan=False))
+            np.savez_compressed(handle, **payload)
         pending.rename(final)
     finally:
         pending.unlink(missing_ok=True)
@@ -110,7 +115,10 @@ def main():
     parser.add_argument("--representative", action="store_true")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--output-dir", type=Path, help="Optional private export location outside the repository and dataset.")
+    parser.add_argument("--recording-only", action="store_true", help="Export recording summaries and QC only.")
     args = parser.parse_args()
+    if args.recording_only and args.output_dir is None:
+        parser.error("--recording-only requires --output-dir.")
     if args.dataset is None or args.workers < 1:
         parser.error("Provide a dataset and a positive worker count.")
     errors = defaultdict(Counter)
@@ -130,7 +138,7 @@ def main():
             if key in strata and args.representative:
                 continue
             strata.setdefault(key, (Counter(), Counter(), Counter(), Counter(), set(), set(), set()))
-            jobs.append((dataset.root, recording, metadata, destination))
+            jobs.append((dataset.root, recording, metadata, destination, args.recording_only))
             keys.append(key)
     except (DatasetError, OSError) as error:
         print(json.dumps({"error": str(error) if isinstance(error, DatasetError) else "output_unavailable"}))

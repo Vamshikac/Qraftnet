@@ -102,3 +102,12 @@ class EEGFeatureTests(unittest.TestCase):
                 self.assertNotIn("diagnosed", metadata)
                 self.assertEqual(result["windows"].shape, (3, 29, len(FEATURES)))
                 self.assertEqual(len(quality), 3)
+            subprocess.run([sys.executable, "-B", str(script), str(root),
+                            "--output-dir", str(private), "--recording-only"],
+                           capture_output=True, text=True, check=True)
+            new_archive, = set(private.rglob("*.npz")) - set(archives)
+            with np.load(new_archive, allow_pickle=False) as result:
+                self.assertNotIn("windows", result.files)
+                self.assertNotIn("window_qc", result.files)
+                self.assertEqual(result["recording_median"].shape, (29, len(FEATURES)))
+                self.assertIn("recording_qc", result.files)

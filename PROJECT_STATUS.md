@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.3: EEG feature extraction implemented and verified across the full BALLADEER corpus. Awaiting approval before committing or starting Phase 4.4.
+Phase 4.4: EEG baseline training and participant-grouped evaluation complete. Awaiting approval before committing or starting Phase 4.5.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -21,7 +21,7 @@ Phase 4.3: EEG feature extraction implemented and verified across the full BALLA
 - [x] EEG data loading and validation (Phase 4.1)
 - [x] EEG preprocessing and window quality (Phase 4.2)
 - [x] EEG feature extraction and validation (Phase 4.3)
-- [ ] EEG model training
+- [x] EEG baseline model training (Phase 4.4)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -83,6 +83,16 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 
 - Full-corpus aggregate-only extraction processed 683 recordings from 156 unique participants with zero file errors. It produced 208,520 window rows (61,534,135 valid and 1,354,135 missing cells) and 677 recording summaries (264,503 valid and 2,193 missing cells). Six recordings had no usable windows. The feature documentation records dimensions and counts separately by condition, device and rate.
 
+### Phase 4.4 retrospective EEG baseline
+
+- The target is definite released BALLADEER assessment status, yes versus no. Undetermined status is excluded. Recruitment group remains a separate cohort descriptor.
+- Implemented fixed majority, logistic, RBF SVM and random forest baselines with an age-only comparator. Use identical participant-stratified folds within each device, rate and condition stratum. Imputation and scaling are fitted inside training folds.
+- Added recording-only private export and aggregate-only cohort and model commands. Pinned scikit-learn 1.6.1, joblib 1.4.2 and threadpoolctl 3.6.0 in the Python 3.12.10 environment. Reused NumPy 2.2.6 and SciPy 1.15.3.
+- All 38 synthetic tests and the dependency consistency check passed. See the [baseline protocol and commands](docs/experiments/EEG_BASELINE_RESULTS.md).
+
+- Private export generated 677 recording summaries. The pretraining audit found 136 unique participants with definite assessments (86 yes, 50 no), excluded 20 undetermined participants across 80 summaries, and found 2,057 missing feature cells. Seven strata supported five folds and 591 held-out recording predictions per model. Each 256 Hz stratum had only one negative participant and was skipped.
+- Retrospective results varied across cohorts. The Robots EPOC X forest reached 0.817 mean balanced accuracy and 0.805 mean AUROC, compared with 0.803 AUROC for age alone. Both EPOC Plus 128 Hz forests predicted every held-out record positive at the fixed threshold. See the baseline report for all folds and confusion matrices.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -100,7 +110,7 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Additional EEG datasets: To be investigated
 
 ## 7. Experimental Results
-Feature extraction verification is documented above. Model experiments remain pending.
+Fixed EEG baseline experiments and confounding checks are documented in the Phase 4.4 baseline report.
 
 ## 8. Known Issues
 - Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
@@ -111,7 +121,7 @@ Feature extraction verification is documented above. Model experiments remain pe
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Review the Phase 4.3 features, missing values, hardware comparability and causal preprocessing limits. Wait for approval before committing Phase 4.3 or starting Phase 4.4.
+Review Phase 4.4, especially the age comparator, cohort imbalance and device/task confounding. External validation and any later optimization require a separate validation design. Wait for approval before committing or starting Phase 4.5.
 
 ## 10. Development Log
 
@@ -135,3 +145,6 @@ Review the Phase 4.3 features, missing values, hardware comparability and causal
 - Added Phase 4.2 filtering, native-rate window quality checks, a read-only aggregate CLI, dependency pins, synthetic tests and preprocessing documentation.
 - Reran all 24 Phase 4.2 tests and pushed 9249a89044c069fe3f5123fc892433231dc64502 to origin/main. Verified a clean and synchronized checkout before starting Phase 4.3.
 - Implemented EEG feature extraction, recording aggregation, optional private exports and synthetic and representative validation.
+
+- Reran all 30 Phase 4.3 tests and pushed 6f3b478af276c7296b6acc81b94eafdc61b3735e to origin/main. Verified a clean and synchronized checkout before Phase 4.4.
+- Generated private recording-only feature tables, audited class support before fit, and completed the grouped baseline comparisons. The Phase 4.4 changes remain unstaged.
