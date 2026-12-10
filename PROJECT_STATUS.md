@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.2: Offline EEG preprocessing and window quality implemented and verified across the full BALLADEER corpus. Awaiting approval before committing or starting Phase 4.3.
+Phase 4.3: EEG feature extraction implemented and verified across the full BALLADEER corpus. Awaiting approval before committing or starting Phase 4.4.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -20,7 +20,8 @@ Phase 4.2: Offline EEG preprocessing and window quality implemented and verified
 - [x] System architecture and technical design
 - [x] EEG data loading and validation (Phase 4.1)
 - [x] EEG preprocessing and window quality (Phase 4.2)
-- [ ] EEG feature extraction and model training
+- [x] EEG feature extraction and validation (Phase 4.3)
+- [ ] EEG model training
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -73,6 +74,15 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 
 - Full-corpus assessment completed across all 683 recordings and 108,768,505 observed sample rows, with zero recording errors. 208,520 windows were usable and 22,618 rejected. 677 recordings had usable windows covering 88.72% of observed sample rows after deduplicating overlap. See the preprocessing document for per-stratum coverage and reason counts.
 
+### Phase 4.3 EEG feature extraction
+
+- Added 17 per-channel features from quality-screened native-rate windows, including Welch absolute and relative powers, exploratory theta/beta ratio, robust time-domain measures, Hjorth parameters, and spectral entropy. Recording summaries are per-cell medians requiring at least three valid windows. Retain quality, grouping keys and support in optional private exports.
+- Reused Python 3.12.10, NumPy 2.2.6 and SciPy 1.15.3. Dependency consistency passed. All 30 synthetic tests passed, including known band powers at 128/256/500 Hz, feature edge cases, grouping, and private export behavior.
+- Representative aggregate-only extraction produced 4,440 window rows and nine recording rows from nine recordings across all nine condition, device and rate strata (five unique participants).
+- See the [feature definitions, run commands and references](docs/architecture/EEG_FEATURE_EXTRACTION.md). The pipeline preserves each device-specific channel set and uses participant keys for grouping and aggregate counts.
+
+- Full-corpus aggregate-only extraction processed 683 recordings from 156 unique participants with zero file errors. It produced 208,520 window rows (61,534,135 valid and 1,354,135 missing cells) and 677 recording summaries (264,503 valid and 2,193 missing cells). Six recordings had no usable windows. The feature documentation records dimensions and counts separately by condition, device and rate.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -90,7 +100,7 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Additional EEG datasets: To be investigated
 
 ## 7. Experimental Results
-No experiments conducted yet.
+Feature extraction verification is documented above. Model experiments remain pending.
 
 ## 8. Known Issues
 - Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
@@ -101,7 +111,7 @@ No experiments conducted yet.
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Review Phase 4.2 coverage and the effects of device-dependent timing and quality thresholds. Wait for approval before committing or starting Phase 4.3.
+Review the Phase 4.3 features, missing values, hardware comparability and causal preprocessing limits. Wait for approval before committing Phase 4.3 or starting Phase 4.4.
 
 ## 10. Development Log
 
@@ -123,3 +133,5 @@ Review Phase 4.2 coverage and the effects of device-dependent timing and quality
 ### 10 December 2026
 - Reran 14 Phase 4.1 tests and pushed commit b3c06b668c147d8f499dfa4a5ba7fe3dc1a4c657 to origin/main. Verified the GitHub ref and clean working tree before starting Phase 4.2.
 - Added Phase 4.2 filtering, native-rate window quality checks, a read-only aggregate CLI, dependency pins, synthetic tests and preprocessing documentation.
+- Reran all 24 Phase 4.2 tests and pushed 9249a89044c069fe3f5123fc892433231dc64502 to origin/main. Verified a clean and synchronized checkout before starting Phase 4.3.
+- Implemented EEG feature extraction, recording aggregation, optional private exports and synthetic and representative validation.
