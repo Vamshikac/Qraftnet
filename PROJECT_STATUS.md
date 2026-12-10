@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 08 December 2026
+Last updated: 10 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.1: EEG data loading and validation implemented and verified. Awaiting approval before committing or starting Phase 4.2.
+Phase 4.2: Offline EEG preprocessing and window quality implemented and verified across the full BALLADEER corpus. Awaiting approval before committing or starting Phase 4.3.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -19,7 +19,8 @@ Phase 4.1: EEG data loading and validation implemented and verified. Awaiting ap
 - [x] Dataset research and validation
 - [x] System architecture and technical design
 - [x] EEG data loading and validation (Phase 4.1)
-- [ ] EEG preprocessing and model training
+- [x] EEG preprocessing and window quality (Phase 4.2)
+- [ ] EEG feature extraction and model training
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -61,11 +62,20 @@ Set BALLADEER_DATASET_DIR to the extracted directory outside the repository. Val
 & .\.venv\Scripts\python.exe -B scripts/validate_balladeer_eeg.py --representative
 ~~~
 
-Omit --representative to stream all recognized recordings. The report contains aggregate counts only. Reference identity and inter-stream alignment remain unverified. Gap warnings do not authorize joining spans or treating them as continuous. No filtering, features or modeling are implemented.
+Omit --representative to stream all recognized recordings. The Phase 4.1 CLI reports aggregate counts. Reference identity and inter-stream alignment remain unverified.
+
+### Phase 4.2 EEG preprocessing and verification
+
+- Added device-aware offline SOS filtering and native-rate window segmentation with independent raw channel flags and guards for discontinuities and filter edges. Windows can remain usable when isolated channels fail the screen. The CLI emits aggregate coverage and exclusion reasons.
+- Python 3.12.10, NumPy 2.2.6 and SciPy 1.15.3. Pip 25.0.1 was bootstrapped for installation. Dependency consistency check passed. See [thresholds, rationale and usage](docs/architecture/EEG_PREPROCESSING.md).
+- All 24 synthetic tests passed, including frequency response, no cross-gap filtering, CGX burst timing, missing samples, localized rejection and overlap accounting.
+- Representative read-only assessment covered all nine device, rate and condition combinations and 1,947,059 rows. It returned 4,440 usable and 322 rejected windows out of 4,762. All nine recordings had usable windows. Their usable-window union covered 1,859,416 observed samples (95.50%).
+
+- Full-corpus assessment completed across all 683 recordings and 108,768,505 observed sample rows, with zero recording errors. 208,520 windows were usable and 22,618 rejected. 677 recordings had usable windows covering 88.72% of observed sample rows after deduplicating overlap. See the preprocessing document for per-stratum coverage and reason counts.
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
-- Local environment: .venv created with the standard library venv module and without pip bootstrapping. No project dependencies were installed.
+- Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
 - Version control: Git and GitHub
 - Development: Codex
 - Planning and research: ChatGPT
@@ -88,8 +98,10 @@ No experiments conducted yet.
 - The published Robots working-speed formulation could not be reproduced from the decimal block fields and maxBots values using the tested transformations. Per-session stimulus layouts, exact block scoring, and the release build remain undocumented.
 - The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
+- Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
+
 ## 9. Next Step
-Review Phase 4.1 and approve its commit separately. Before Phase 4.2, confirm the device-specific preprocessing and window eligibility criteria, including reference provenance and how gaps split continuous EEG spans. Wait for approval before starting Phase 4.2.
+Review Phase 4.2 coverage and the effects of device-dependent timing and quality thresholds. Wait for approval before committing or starting Phase 4.3.
 
 ## 10. Development Log
 
@@ -107,3 +119,7 @@ Review Phase 4.1 and approve its commit separately. Before Phase 4.2, confirm th
 - Documented the proposed architecture, data contracts, fusion, validation, and implementation sequence. See [architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and [implementation plan](IMPLEMENTATION_PLAN.md). Implementation, data collection and model evaluation remain pending.
 - Pushed Phase 3 commit 45dc622287098e7e2b6f0e2a79f020eadd27f271 to origin/main and verified a clean and synchronized branch before Phase 4.1.
 - Implemented and verified the read-only EEG loader with synthetic fixtures and representative BALLADEER recordings. Phase 4.1 changes remain unstaged.
+
+### 10 December 2026
+- Reran 14 Phase 4.1 tests and pushed commit b3c06b668c147d8f499dfa4a5ba7fe3dc1a4c657 to origin/main. Verified the GitHub ref and clean working tree before starting Phase 4.2.
+- Added Phase 4.2 filtering, native-rate window quality checks, a read-only aggregate CLI, dependency pins, synthetic tests and preprocessing documentation.

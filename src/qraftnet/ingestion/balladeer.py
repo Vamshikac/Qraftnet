@@ -164,6 +164,15 @@ class BalladeerDataset:
             for row in reader:
                 yield layout.decode(row)
 
+    def quality_samples(self, recording: Recording) -> Iterator[EEGSample | None]:
+        """Keep missing scalp cells as NaN and mark malformed rows as boundaries."""
+        with self._open(recording) as (layout, reader):
+            for row in reader:
+                try:
+                    yield layout.decode(row, allow_missing=True)
+                except DatasetError:
+                    yield None
+
     def validate(self, recording: Recording) -> Validation:
         """Scan the complete file, returning reason counts without sample data."""
         errors, warnings = Counter(), Counter()
@@ -217,6 +226,13 @@ def _number(text: str, reason: str) -> float:
     return value
 
 
+def _optional_number(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError:
+        return math.nan
+
+
 @dataclass(frozen=True)
 class _Layout:
     metadata: EEGMetadata
@@ -228,13 +244,16 @@ class _Layout:
     declared_start: float | None
     declared_stop: float | None
 
-    def decode(self, row: list[str]) -> EEGSample:
+    def decode(self, row: list[str], *, allow_missing: bool = False) -> EEGSample:
         if len(row) != self.metadata.column_count:
             raise DatasetError("row_width_mismatch")
         timestamp = _number(row[self.time], "invalid_timestamp")
         counter = _number(row[self.counter], "invalid_counter")
         if not counter.is_integer() or not 0 <= counter < self.counter_modulus:
             raise DatasetError("invalid_counter")
+        if allow_missing:
+            values = tuple(_optional_number(row[i]) for i in self.scalp)
+            return EEGSample(timestamp, int(counter), values)
         values = tuple(_number(row[i], "missing_or_invalid_scalp_value") for i in self.scalp)
         original = None
         if self.original_time is not None:

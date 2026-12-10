@@ -1,6 +1,7 @@
 """Synthetic unit tests for BALLADEER ingestion."""
 import csv
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -149,6 +150,17 @@ class BalladeerTests(unittest.TestCase):
         self.labels([{"user": "synthetic", "group": 1, "diagnosed": "yes"}] * 2)
         with self.assertRaisesRegex(DatasetError, "^duplicate_participant_metadata$"):
             self.dataset.inventory()
+
+    def test_quality_stream_keeps_missing_cells_and_recovers_after_bad_rows(self):
+        self.cgx([[3.0, 127, "", *range(28), 0], [3.002, 0],
+                  [3.004, 1, *range(29), 0]])
+        recording = self.recording()
+        first, malformed, last = self.dataset.quality_samples(recording)
+        self.assertTrue(math.isnan(first.scalp_uv[0]))
+        self.assertIsNone(malformed)
+        self.assertEqual(last.counter, 1)
+        with self.assertRaisesRegex(DatasetError, "^missing_or_invalid_scalp_value$"):
+            list(self.dataset.samples(recording))
 
     def test_cli_outputs_aggregates_without_identifiers(self):
         self.cgx()
