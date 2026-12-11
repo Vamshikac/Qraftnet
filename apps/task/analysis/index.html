@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Astro Rescue Behavioural Features</title>
+<link rel="stylesheet" href="../game.css">
+<link rel="stylesheet" href="./analysis.css">
+<script type="module" src="./analysis.js"></script>
+<body>
+  <header class="bar">
+    <span class="brand">QRAFT-Net</span>
+    <a href="../">Astro Rescue</a>
+  </header>
+  <main class="extractor">
+    <h1>Behavioural features</h1>
+    <p>Open an Astro Rescue demo log. Replay and extraction run locally in this browser.</p>
+    <section>
+      <label for="demo-log">Demo log (JSON)</label>
+      <input id="demo-log" type="file" accept=".json,application/json">
+      <button id="save-features" class="primary" type="button" disabled>Download features</button>
+      <p id="extractor-status" role="status"></p>
+    </section>
+    <section id="feature-output" hidden aria-labelledby="output-title">
+      <h2 id="output-title">Extracted features</h2>
+      <pre id="feature-preview" tabindex="0"></pre>
+    </section>
+  </main>
+</body>
+</html>

@@ -39,6 +39,7 @@ gameplay_recordings/
 *.joblib
 *.qraft-eeg-model
 astro-rescue-demo*.json
+astro-rescue-features*.json
 
 # Credentials and local configuration
 .env

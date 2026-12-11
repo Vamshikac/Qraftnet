@@ -24,3 +24,5 @@ The bundled README labels `maxBots` as a 14-element list of maximum robots reach
 An interrupted or unfinished round retains provisional selections and response history, with omissions and `interaction_rate` set to null. Mission and session totals include completed rounds. Aggregate interaction rate divides summed distinct-cell counts by summed completed-round time. A grid with no selections provides no evidence of which cells were visually scanned. Astro Rescue's four planets, twelve rounds and 240 seconds are design decisions. No numerical equivalence or model compatibility has been established.
 
 The default Astro Rescue form changes the target rule between planets. Keep the saved protocol version and rule when analyzing scores. Differences can reflect the selected traits, order, switching, practice and fatigue. Report outcomes by mission before interpreting pooled totals. The original fixed-rule form remains available as a separate comparison.
+
+See [Behavioural feature extraction](GAME_BEHAVIOUR_FEATURES.md) for the local replay workflow and feature definitions.

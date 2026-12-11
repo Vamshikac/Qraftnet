@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5.3.1: Astro Rescue NOVA, voice assistance and unscored flight scenes approved on `feature/attention-game`.
+Phase 5.4: Browser and independent Python Astro Rescue behavioural feature extraction approved for saving on `feature/attention-game`.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -28,6 +28,7 @@ Phase 5.3.1: Astro Rescue NOVA, voice assistance and unscored flight scenes appr
 - [x] Astro Rescue four-planet gameplay and timing checks (Phase 5.2)
 - [x] Astro Rescue mission-specific rules and balanced alien variants (Phase 5.3)
 - [x] Astro Rescue immersion, animations and voice assistance (Phase 5.3.1)
+- [x] Astro Rescue behavioural feature extraction (Phase 5.4)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -149,6 +150,14 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - All 48 Python tests and 21 standard Edge checks passed. The full native, real-clock twelve-round run reached the final debrief with replay and all 240 seconds of scored time. A separate process-scoped Windows audio meter detected NOVA's speech output. No EEG, scoring, seeded layouts, or event schema changes were made in this correction.
 - The user manually checked the corrected interface and approved the game release on the feature branch.
 
+### Phase 5.4 Astro Rescue behavioural features
+
+- Published the approved game as commit `836380fc6e157af0108fce007941615a7ff78b57` on `origin/feature/attention-game`. Before implementation, the checkout was clean and matched the remote branch. The release passed all 48 Python tests, 21 standard browser checks, and both optional browser runs for native narration and real-clock timing.
+- Built a local file-in/JSON-out extractor based on the existing game scorer. The extractor supports fixed-rule and varied-mission demo logs and recomputes round, mission and session features from raw events. It flags missing coverage instead of assigning scores to unstarted or interrupted rounds.
+- All 25 standard browser checks passed after implementation. The twelve-round synthetic browser export yielded 240,000 ms of scored time, 12 hits, 60 omissions, 12 commissions and 6 distinct toggled items/min. A hand-counted interrupted-session fixture separated observed partial activity from completed-round outcomes. No participant or model evaluation was performed.
+- Added an independent Python replay, feature library and command-line entry point. See [behavioural feature definitions and launch instructions](docs/architecture/GAME_BEHAVIOUR_FEATURES.md).
+- Before saving Phase 5.4, all 52 Python tests and 25 standard browser checks passed. The Python extractor agreed with the browser on five synthetic exports, including a full varied session, partial varied and fixed sessions, a completed zero-response round, and a log with no recorded rounds. The approved game and EEG modules were unchanged.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -177,7 +186,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) an
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Phase 5.4 will extract behavioural features from exported Astro Rescue sessions. Physical-device timing, audible voice quality, accessibility and participant-level usability remain to be evaluated.
+Phase 5.5 will evaluate BALLADEER compatibility using read-only historical summaries and separate Astro Rescue forms. Physical-device timing, accessibility, reliability and participant-level usability remain to be evaluated.
 
 ## 10. Development Log
 

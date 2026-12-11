@@ -1,8 +1,11 @@
 import { makeBoard, makeRuleCheck, practice, protocol, fixedProtocol, rules } from "../apps/task/protocol.js";
 import { scoreBlock, scoreSession } from "../apps/task/scoring.js";
 import { createEventLog } from "../apps/task/event-log.js";
+import { extractBehaviorFeatures } from "../apps/task/analysis/behavior-features.js";
 
 const results = document.querySelector("#results");
+if (new URLSearchParams(location.search).has("parity")) window.astroBehaviorParity = [];
+const captureParity = (name, raw) => window.astroBehaviorParity?.push({ name, raw, expected: extractBehaviorFeatures(raw) });
 const fixture = [{ id: "t1", target: true }, { id: "t2", target: true }, { id: "d1", target: false }];
 const start = ["block_start", 20];
 const timeout = ["timeout", 120];
@@ -271,6 +274,13 @@ await test("complete twelve-round session, optional pause and export aggregation
   const exported = await downloadReport(frame);
   const report = exported.report;
   equal(scoreSession(exported.protocol, exported.events), report);
+  const extracted = extractBehaviorFeatures(exported);
+  captureParity("full-varied-browser-session", exported);
+  equal([extracted.session.completed_rounds, extracted.session.scored_ms, extracted.session.metrics.hits,
+    extracted.session.metrics.omissions, extracted.session.metrics.commissions, extracted.session.metrics.interaction_rate],
+    [12, 240000, 12, 60, 12, 6]);
+  equal(extracted.missions.map(mission => mission.rule_id),
+    ["two-striped", "one-plain", "two-plain", "one-striped"]);
   equal([report.status, report.completedMissions, report.completedRounds, report.scoredMs,
     report.hits, report.omissions, report.commissions, report.interaction_rate],
     ["completed", 4, 12, 240000, 12, 60, 12, 6]);
@@ -566,6 +576,120 @@ await test("skip and reduced motion preserve the full scored window", async () =
   equal(exported.presentationEvents.some(event => event.scene === "arrival" && event.reason === "skipped"), true);
   equal(exported.presentationEvents.some(event => event.scene === "rescue" && event.reason === "reduced_motion"), true);
   equal(exported.report.pauses.length, 1);
+});
+
+function featureFixture(fixed = false) {
+  const manifest = fixed ? fixedProtocol : protocol;
+  const [mission] = manifest.blocks;
+  const [first, second] = mission.rounds;
+  const board = makeBoard(first);
+  const [a, b, c] = board.filter(item => item.target);
+  const wrong = board.find(item => !item.target);
+  const scoped = config => ({ roundId: config.id, ...(config.ruleId ? { ruleId: config.ruleId } : {}) });
+  const events = [];
+  function event(type, tMs, config, details) {
+    events.push({ seq: events.length + 1, type, tMs, blockId: config ? mission.id : null,
+      ...(config ? scoped(config) : {}), ...details });
+  }
+  event("session_start", 0);
+  event("round_prepare", 5, first);
+  event("round_start", 10, first, { frameTMs: 8 });
+  for (const [item, time] of [[a, 100], [b, 300], [c, 500], [c, 600], [wrong, 700]]) {
+    event("toggle", 10 + time, first, { itemId: item.id, inputTMs: time + 9 });
+  }
+  event("timeout", 20015, first);
+  event("pause", 20020);
+  event("resume", 20820);
+  event("round_prepare", 20830, second);
+  event("round_start", 20840, second);
+  event("toggle", 20850, second, { itemId: makeBoard(second).find(item => item.target).id });
+  event("interruption", 20860, second, { reason: "hidden" });
+  event("session_end", 20861, undefined, { status: "incomplete" });
+  return { schemaVersion: fixed ? 2 : 3, purpose: "synthetic_demo", status: "incomplete", protocol: manifest, events };
+}
+
+await test("behaviour features match counted events and keep interrupted rounds out of pooled metrics", () => {
+  const raw = featureFixture();
+  const features = extractBehaviorFeatures(raw);
+  captureParity("partial-varied-session", raw);
+  const { session, missions: [lumen, aqua] } = features;
+  equal([session.status, session.completed_rounds, session.interrupted_rounds, session.not_started_rounds,
+    session.planned_ms, session.scored_ms], ["incomplete", 1, 1, 10, 240000, 20000]);
+  equal(session.breaks, { closed: 1, open: 0, closed_ms: 800 });
+  equal(session.metrics, lumen.metrics);
+  equal(aqua.metrics, null);
+  equal([lumen.rounds[1].metrics, lumen.rounds[1].quality.observed_toggles, lumen.rounds[1].quality.interruption,
+    lumen.rounds[2].quality.observed_toggles], [null, 1, "hidden", null]);
+  const m = session.metrics;
+  equal([m.targets, m.distractors, m.hits, m.omissions, m.commissions, m.correct_rejections,
+    m.distinct_cells, m.selections, m.deselections, m.interaction_rate], [6, 18, 2, 4, 1, 17, 4, 4, 1, 12]);
+  equal([m.hit_rate, m.omission_rate, m.commission_rate, m.selection_precision], [2 / 6, 4 / 6, 1 / 18, 2 / 3]);
+  equal(m.first_target_selection, { count: 3, mean_ms: 300, median_ms: 300, iqr_ms: 200, sample_sd_ms: 200 });
+  equal(m.first_interaction.mean_ms, 100);
+  equal(lumen.rounds[0].quality, { grid_onset_logged: true, interruption: null, observed_toggles: 5,
+    prepare_to_onset_ms: 5, frame_to_onset_ms: 2, timeout_late_ms: 5, input_timestamp_count: 5 });
+  equal(extractBehaviorFeatures(JSON.parse(JSON.stringify(raw))), features);
+});
+
+await test("behaviour features replay fixed logs, ignore derived totals and validate the source", () => {
+  const raw = featureFixture(true);
+  const result = extractBehaviorFeatures(raw);
+  captureParity("partial-fixed-session", raw);
+  equal(result.missions.map(mission => mission.rule_id), Array(4).fill("two-striped"));
+  equal(extractBehaviorFeatures({ ...raw, report: { hits: 9999 }, presentationEvents: [{ tMs: 123 }] }), result);
+  rejects(() => extractBehaviorFeatures({ ...raw, schemaVersion: 1 }));
+  rejects(() => extractBehaviorFeatures({ ...raw, status: "completed" }));
+  rejects(() => extractBehaviorFeatures({ ...raw, events: raw.events.map(event =>
+    event.type === "toggle" ? { ...event, itemId: "missing" } : event) }));
+  const varied = featureFixture();
+  rejects(() => extractBehaviorFeatures({ ...varied, protocol: { ...varied.protocol, rules: {
+    ...varied.protocol.rules, "two-striped": { ...varied.protocol.rules["two-striped"], striped: false },
+  } } }));
+});
+
+await test("behaviour features distinguish a completed zero-response round from no usable coverage", () => {
+  const raw = featureFixture();
+  const completed = raw.events.slice(0, 9).filter(event => event.type !== "toggle")
+    .map((event, i) => ({ ...event, seq: i + 1 }));
+  const result = extractBehaviorFeatures({ ...raw, events: completed });
+  captureParity("completed-round-without-response", { ...raw, events: completed });
+  equal([result.session.completed_rounds, result.session.metrics.omissions, result.session.metrics.interaction_rate,
+    result.session.metrics.selection_precision, result.session.metrics.first_target_selection.median_ms],
+    [1, 6, 0, null, null]);
+  const empty = extractBehaviorFeatures({ ...raw, events: [] });
+  captureParity("no-recorded-rounds", { ...raw, events: [] });
+  equal([empty.session.completed_rounds, empty.session.metrics, empty.session.not_started_rounds], [0, null, 12]);
+});
+
+await test("local feature extractor opens and downloads valid results, then clears stale output on error", async () => {
+  const frame = await loadGame(1000, 700);
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    frame.src = "../apps/task/analysis/";
+  });
+  const win = frame.contentWindow;
+  const get = id => frame.contentDocument.getElementById(id);
+  const choose = contents => {
+    const transfer = new win.DataTransfer();
+    transfer.items.add(new win.File([contents], "demo.json", { type: "application/json" }));
+    get("demo-log").files = transfer.files;
+    get("demo-log").dispatchEvent(new win.Event("change"));
+  };
+  choose(JSON.stringify(featureFixture()));
+  await waitFor(win, () => !get("save-features").disabled);
+  equal(JSON.parse(get("feature-preview").textContent).feature_schema, "astro-rescue-behavior-1");
+  const original = win.HTMLAnchorElement.prototype.click;
+  let filename;
+  try {
+    win.HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+    get("save-features").click();
+  } finally {
+    win.HTMLAnchorElement.prototype.click = original;
+  }
+  equal(filename, "astro-rescue-features.json");
+  choose("invalid JSON");
+  await waitFor(win, () => get("extractor-status").textContent.includes("not valid JSON"));
+  equal([get("save-features").disabled, get("feature-output").hidden], [true, true]);
 });
 
 if (new URLSearchParams(location.search).has("timing")) {
