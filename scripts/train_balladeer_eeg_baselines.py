@@ -18,7 +18,7 @@ from qraftnet.evaluation.eeg_baseline import assessment_target, evaluate, partic
 from qraftnet.ingestion.balladeer import BalladeerDataset, DatasetError
 
 
-def read_cohorts(root, feature_directory, *, include_quality=False):
+def read_cohorts(root, feature_directory, *, include_quality=False, stratum=None, check_provenance=None):
     dataset = BalladeerDataset(root)
     inventory = dataset.inventory()
     feature_directory = feature_directory.resolve()
@@ -44,12 +44,16 @@ def read_cohorts(root, feature_directory, *, include_quality=False):
             seen.add(identity)
             recording = records[identity]
             expected = dataset.metadata(recording)
+            key = (recording.condition, recording.device.value, expected.rate_hz, expected.scalp_channels)
+            if stratum is not None and key != stratum:
+                continue
             channels = tuple(meta["scalp_channels"])
             if (doc["schema"], tuple(doc["features"]), channels, meta["rate_hz"]) != (
                 1, FEATURES, expected.scalp_channels, expected.rate_hz
             ):
                 raise DatasetError("feature_schema_or_montage_mismatch")
-            key = (recording.condition, recording.device.value, expected.rate_hz, channels)
+            if check_provenance is not None:
+                check_provenance(doc, expected)
             if not doc["recording_row_eligible"]:
                 excluded[key]["ineligible_recording_summary"] += 1
                 continue

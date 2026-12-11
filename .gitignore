@@ -36,6 +36,8 @@ gameplay_recordings/
 *.vmrk
 *.set
 *.fdt
+*.joblib
+*.qraft-eeg-model
 
 # Credentials and local configuration
 .env

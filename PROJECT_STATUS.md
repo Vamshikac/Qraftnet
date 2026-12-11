@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 10 December 2026
+Last updated: 11 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.5: Detailed EEG evaluation and virtual EEG roadmap amendment complete. Awaiting approval before committing or starting Phase 4.6.
+Phase 4.6: Research model persistence and recording-level inference complete. Phase 5 awaits separate approval.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -23,6 +23,7 @@ Phase 4.5: Detailed EEG evaluation and virtual EEG roadmap amendment complete. A
 - [x] EEG feature extraction and validation (Phase 4.3)
 - [x] EEG baseline model training (Phase 4.4)
 - [x] Detailed EEG model evaluation (Phase 4.5)
+- [x] Research model persistence and inference (Phase 4.6)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -102,6 +103,14 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - All 42 tests passed. Real-data evaluation completed and produced aggregate score tables and calibration plots. No fitted models were persisted. [Detailed evaluation](docs/experiments/EEG_MODEL_EVALUATION.md)
 - Added a planned Virtual EEG Hardware Simulation phase before Physical EEG Hardware Integration. The roadmap covers shared acquisition, replay, synthetic streams, timestamps, configurable rates, fault injection and end-to-end integration checks.
 
+### Phase 4.6 research model persistence and inference
+
+- Refit and saved the Robots EPOC X 128 Hz EEG forest, age-only logistic comparator and constant prevalence comparator in a private local bundle outside Git. The fixed refit used 238 columns from 62 participants (31 definite yes, 31 definite no). Eleven undetermined summaries were excluded.
+- Added a versioned recording-level inference boundary. Checks cover source, condition, device, rate, channel and feature order, preprocessing settings, usable sample coverage, finite values and feature support. The current gate requires 90% observed-sample coverage and three valid contributing windows per feature cell.
+- Signal quality, uncalibrated probability and unavailable individual uncertainty are represented independently. The EEG branch withholds for incompatible or insufficient inputs. Lossless BALLADEER replay can reuse the contract once its acquisition adapter is built.
+- Five read-only BALLADEER integration recordings reproduced the private archived feature rows exactly. All five passed the inference gate and produced identical results before and after saving. This exercise used refit records and measures software behavior.
+- All 48 tests passed, including six new inference tests for serialization, compatibility, malformed inputs and withheld predictions. The dependency check passed in the existing Python 3.12 environment. See the [inference documentation](docs/architecture/EEG_INFERENCE.md) for versions, run commands and artifact trust requirements.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -119,7 +128,7 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Additional EEG datasets: To be investigated
 
 ## 7. Experimental Results
-Fixed EEG baseline experiments and confounding checks are documented in the Phase 4.4 baseline report.
+See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) and [Phase 4.5 detailed evaluation](docs/experiments/EEG_MODEL_EVALUATION.md). EEG's incremental value beyond age remains inconclusive. The saved research model has no clinical or independent external validation.
 
 ## 8. Known Issues
 - Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
@@ -130,7 +139,7 @@ Fixed EEG baseline experiments and confounding checks are documented in the Phas
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Review Phase 4.5 and prespecify independent age-balanced evaluation for future fusion candidates. Keep age and prevalence controls, with the Robots EPOC X EEG forest as a conditional research comparator. Wait for approval before committing or starting Phase 4.6.
+Await separate approval before beginning Phase 5. Retain age and prevalence controls, and prespecify independent age-balanced evaluation of the EEG comparator, calibration and withholding coverage before any fusion use.
 
 ## 10. Development Log
 
@@ -159,4 +168,9 @@ Review Phase 4.5 and prespecify independent age-balanced evaluation for future f
 - Generated private recording-only feature tables, audited class support before fit, and completed the grouped baseline comparisons. The Phase 4.4 changes remain unstaged.
 
 - Reran all 38 Phase 4.4 tests and pushed 9d33c2afa3c1ce700a9da7d9d513ddeca38f9c0e to origin/main. Verified a synchronized clean checkout before Phase 4.5.
-- Completed Phase 4.5 detailed internal evaluation and the roadmap amendment. Phase 4.5 remains unstaged.
+- Completed Phase 4.5 detailed internal evaluation and the roadmap amendment.
+
+### 11 December 2026
+
+- Reran all 42 Phase 4.5 tests, pushed commit `96d742cc1b7a2598af5410114850b51bcbc96233` to `origin/main`, and verified synchronization with a clean checkout before Phase 4.6.
+- Saved the private Phase 4.6 research bundle and verified the five-recording integration path. Approved the Phase 4.6 release.
