@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 11 December 2026
+Last updated: 12 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5.4: Browser and independent Python Astro Rescue behavioural feature extraction approved for saving on `feature/attention-game`.
+Phase 5.5: BALLADEER–Astro Rescue compatibility audit approved for release on `feature/attention-game`.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -29,6 +29,7 @@ Phase 5.4: Browser and independent Python Astro Rescue behavioural feature extra
 - [x] Astro Rescue mission-specific rules and balanced alien variants (Phase 5.3)
 - [x] Astro Rescue immersion, animations and voice assistance (Phase 5.3.1)
 - [x] Astro Rescue behavioural feature extraction (Phase 5.4)
+- [x] BALLADEER–Astro Rescue behavioural compatibility audit (Phase 5.5)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -157,6 +158,13 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - All 25 standard browser checks passed after implementation. The twelve-round synthetic browser export yielded 240,000 ms of scored time, 12 hits, 60 omissions, 12 commissions and 6 distinct toggled items/min. A hand-counted interrupted-session fixture separated observed partial activity from completed-round outcomes. No participant or model evaluation was performed.
 - Added an independent Python replay, feature library and command-line entry point. See [behavioural feature definitions and launch instructions](docs/architecture/GAME_BEHAVIOUR_FEATURES.md).
 - Before saving Phase 5.4, all 52 Python tests and 25 standard browser checks passed. The Python extractor agreed with the browser on five synthetic exports, including a full varied session, partial varied and fixed sessions, a completed zero-response round, and a log with no recorded rounds. The approved game and EEG modules were unchanged.
+- Pushed Phase 5.4 as `6de3abc95754ff367d59cff7f5fb41f37431f81c` and verified a clean, synchronized feature branch before starting Phase 5.5. Both optional browser checks also passed.
+
+### Phase 5.5 compatibility audit
+
+- Read all 150 valid Attention Robots summaries in place. All contained four speed and error fields and a 14-position `maxBots` array. Eighty-three had the four hit fields. No identifiers or per-record values were exported.
+- Means of `maxBots` positions 2–4, 5–7, 8–10 and 11–13 reproduced all 600 speed values. The maximum residual was 0.00000333. The older exhaustive split covering all 14 positions remains a distinct negative check. Position semantics, why the edge positions are omitted, and error block grouping remain unresolved.
+- Documented the compatibility matrix and prospective validation requirements in the [Phase 5.5 report](docs/research/BALLADEER_ASTRO_RESCUE_COMPATIBILITY.md). No cross-game behavioural feature has verified numerical equivalence. For historical-only research, the shared fields support 131 definite labels, with hits available for a distinct 73-person definite subset. The reproducible audit and positive and negative synthetic triplet checks passed.
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
@@ -180,13 +188,13 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) an
 ## 8. Known Issues
 - Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
 - Same-session paths identify 153 unique candidate participants. Available timing data do not independently validate event-level lag or drift. The Robots block exports and Tobii object logs do not supply a shared trigger.
-- The published Robots working-speed formulation could not be reproduced from the decimal block fields and maxBots values using the tested transformations. Per-session stimulus layouts, exact block scoring, and the release build remain undocumented.
+- The local Robots block-speed fields are reproduced by four `maxBots` triplet means. The mapping to the publication's session score, position semantics, per-session stimulus layouts, error aggregation and release build remain unresolved.
 - The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Phase 5.5 will evaluate BALLADEER compatibility using read-only historical summaries and separate Astro Rescue forms. Physical-device timing, accessibility, reliability and participant-level usability remain to be evaluated.
+Phase 5.6 will verify the complete game workflow and finalize the behavioural integration contract. A future historical-only behavioural model would require a locked, participant-disjoint evaluation plan. Cross-game use requires independently approved paired validation.
 
 ## 10. Development Log
 

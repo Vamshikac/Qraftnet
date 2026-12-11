@@ -8,6 +8,8 @@ The read-only behavior audit rechecked **150 valid** summaries. All contain four
 
 The bundled README labels `maxBots` as a 14-element list of maximum robots reached per session. The validation describes skipped required targets as omissions, incorrect selections as commissions, and the last marked robot per row as input to working speed. The value range and array length are consistent with row progress. They do not establish a one-to-one mapping to the reported last marks, the meaning of zero, or the computation of exported working speed. The bundled README describes working speed in responses per minute for block 1, with no verified denominator or conversion to the validation score. Item eligibility, historical task build, target distribution, and treatment of corrections remain unverified. Gaze observation timestamps are available. The gameplay summaries and gaze stream lack item onsets, response timing and correction histories. [Validation measures](https://games.jmir.org/2026/1/e80441/) · [Local scoring checks](../research/DATASET_FEATURE_MAPPING.md#detailed-validation-of-scoring-and-gaze)
 
+Phase 5.5 expanded the archive check to triplets that omit positions 1 and 14. Averaging positions 2–4, 5–7, 8–10 and 11–13 reproduced all 600 exported speed fields within the CSV's precision. Position semantics and the reason for omitting the edge entries remain unresolved. This identity applies inside the BALLADEER export. [Phase 5.5 compatibility matrix](../research/BALLADEER_ASTRO_RESCUE_COMPATIBILITY.md)
+
 ## Feature definitions and compatibility
 
 | BALLADEER field/construct | Astro Rescue equivalent | Calculation | Unit | Known difference | Compatibility |
