@@ -14,4 +14,4 @@ The project is intended for screening support. Clinical diagnosis is outside its
 
 ## Development status
 
-EEG research inference is complete through Phase 4.6. The Astro Rescue attention-game prototype is available locally in Phase 5.1 for synthetic sessions. See the [game design and launch instructions](docs/architecture/GAME_DESIGN.md) and [project log](PROJECT_STATUS.md).
+EEG research inference is complete through Phase 4.6. Astro Rescue Phase 5.3.1 has four mission rules across twelve timed rounds for synthetic sessions, with unscored flight scenes and optional voice and audio assistance from NOVA. The fixed-rule form remains available for comparison. See the [game design and launch instructions](docs/architecture/GAME_DESIGN.md) and [project log](PROJECT_STATUS.md).

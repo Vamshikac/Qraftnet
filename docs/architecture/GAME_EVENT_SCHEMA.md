@@ -1,20 +1,32 @@
-# Astro Rescue event schema v1
+# Astro Rescue event schema v3
 
-The downloadable demo record is UTF-8 JSON. It contains `schemaVersion: 1`, `purpose: "synthetic_demo"`, the protocol version, rule and block configurations, session `status`, ordered raw `events` and optional derived `blocks` scores. No name, participant ID, age, hardware identifier or wall-clock time is recorded. Tutorial and practice actions are outside the export. No browser storage or back-end transfer is used.
+The varied-mission export contains `schemaVersion: 3`, `purpose: "synthetic_demo"`, the complete `protocol` manifest, session `status`, ordered raw `events` and the derived `report`. The manifest includes the protocol version, rule definitions, root seed, planet blocks and each round's ID, rule ID, seed, layout algorithm, colour rotation, quotas, columns and duration. The fixed-rule comparison uses schema 2, and the Phase 5.1 single-block format used schema 1. Tutorial, practice and the mission comprehension checks produce no scored events. The export contains no personal identifiers, wall-clock timestamp or browser fingerprint.
 
 | Field | Meaning |
 | --- | --- |
-| `seq` | One-based integer sequence across the session. It breaks ties between equal clock readings. |
-| `blockId` | Configured block key. Blocks must have unique IDs. |
-| `tMs` | Finite elapsed milliseconds from the page's monotonic session origin, set when entering tutorial. |
-| `type` | `block_start`, `toggle`, `timeout`, or `interruption`. |
-| `itemId` and `input` | For toggles, a grid-position key such as `cell-1` and the best available input class (`pointer` or `keyboard_or_assistive`). |
-| `reason` | For interruptions, `hidden`, `page_exit`, `operator_stop`, or `layout_change`. |
+| `seq`, `tMs` | Contiguous one-based event sequence and milliseconds relative to the monotonic origin for the current playthrough, set on entry or return to the landing page in Phase 5.3.1. Earlier exports used tutorial entry. |
+| `blockId`, `roundId` | Configured planet and round keys on round events. Session and break events have a null block key and no round key. |
+| `ruleId` | Required on each schema 3 round event and matched against the frozen round config on replay. The report also retains each round's rule ID, including unstarted rounds. |
+| `session_start`, `session_end` | Start after practice and final completion or early stop. The ending event carries `status` and an optional `reason`. |
+| `pause`, `resume` | Optional break after a completed round and its end. A stopped session can have an unclosed break. |
+| `round_prepare` | The hidden grid setup begins. |
+| `round_start`, `frameTMs` | The grid is revealed and input enabled from an animation-frame callback. `frameTMs` is that frame's browser timestamp expressed on the same session clock, when available. |
+| `toggle`, `itemId`, `input`, `inputTMs` | In-window handler receipt, cell ID, input class inferred from event detail, and the browser event creation timestamp where it can be expressed on the session clock. |
+| `timeout` | When the browser noticed the deadline. The logical end is the recorded round start plus planned duration. |
+| `interruption`, `reason` | Active round aborted due to `hidden`, `page_exit`, `operator_stop` or `layout_change`. A round may abort before displaying the grid. |
 
-`block_start` is captured in the animation-frame callback after DOM insertion and just before enabling inputs. It approximates display onset. Toggle time is handler receipt, which includes device/browser event latency. Hardware onset, physical click time, and clock synchronization are outside this schema. The scorer uses the half-open interval from start through start + duration. For timeout, the raw event stores when expiry was noticed. The derived end uses the exact planned deadline. Delay in timer dispatch cannot extend the response interval. Hidden tabs are interruptions when observed, since browsers may suspend timing callbacks. A closed or crashed page may make the whole log unavailable. [Monotonic clock](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now) · [Animation frames](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) · [Page visibility](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)
+### Presentation events
 
-## Replay
+Phase 5.3.1 adds an optional `presentationEvents` array on the same monotonic clock. Each `transition_start` and `transition_end` stores `scene`, `blockId`, `roundId` and `tMs`. An end includes `reason` such as `finished`, `skipped`, `reduced_motion`, `hidden` or `navigation`. Reduced-motion scenes have consecutive start/end markers because they show a static image. An export taken while a scene is still playing can contain an open final transition. Breaks continue to use the gameplay event stream's `pause` and `resume` markers. Scoring and raw gameplay replay consume the original `events` array. The optional presentation stream remains separate and older exports can omit it.
 
-Use the archived config and its matching `protocol.js` version to regenerate the exact board in position order. Group raw events by `blockId`, preserving sequence. Call `scoreBlock(board, durationMs, events)` from `scoring.js`. A valid toggle selects an unselected cell or deselects a selected one. For a completed block, `interaction_rate` divides the number of distinct toggled cells by the planned block duration in minutes. It includes cells later deselected and counts repeated toggles of the same cell once. The score exposes all reconstructed toggle actions and the first selection time of each touched target, including targets later deselected. The scorer rejects timestamp order violations, unknown cells and invalid or post-terminal transitions. Ties at the deadline fall outside the response window.
+## Replay and aggregation
 
-A block is `completed` on timeout, `interrupted` on an explicit interruption, and otherwise `incomplete`. If the start marker is missing, no target exposure is established. In partial blocks, final-as-observed hit and commission counts are provisional, and omissions and `interaction_rate` are null. Session completion requires every configured block to time out normally. A screen exposure leaves no evidence of individual fixation or visual inspection. A valid full block with zero clicks has an interaction rate of zero.
+Pass the manifest and raw events to `scoreSession(protocol, events)`. It validates ordered progression, separates breaks and regenerates grids from each recorded seed and layout algorithm. Schema 3 replay checks the rule ID on each round event. The round scorer replays toggles in sequence and uses the final selection set for hits and commissions. A timed-out round counts every presented target in the omission denominator. An interrupted round retains provisional selections and history, with omissions and interaction rate set to null. Unstarted rounds contribute no observations to totals. The session and planet aggregates use completed rounds only.
+
+`interaction_rate` is the sum of distinct cells toggled per round divided by completed time in minutes. A completed round with no clicks has rate zero. `firstTargetSelectionMs` measures handler receipt relative to grid-onset estimate for the first selection of each target, including picks later deselected. `selectionTiming` gives sample count, mean and sample SD in milliseconds, with SD null when fewer than two values are available. Aggregates pool values from completed rounds after subtracting their individual round onsets.
+
+## Timing reliability
+
+The browser's monotonic timer and half-open receipt window control scoring. A late callback cannot extend the eligibility window. Timer text uses the rounded-up seconds remaining rather than decrementing a counter. The round score also derives `prepareToOnsetMs`, `frameLateMs` (frame timestamp to onset marker), `timeoutLateMs` (scheduled end to observation), and `inputQueueMs` (browser event timestamp to handler, where ordered and available).
+
+The frame callback runs before browser repaint, and the event timestamp identifies a browser event. These quantities cannot establish when pixels changed or when physical input occurred. Main-thread stalls after onset can leave the old display visible briefly after the logical deadline. Inputs received after the deadline remain ineligible. A hidden-tab signal aborts the active round when observed. A crash or closed page can make in-memory logs unavailable. [Monotonic clock](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now) · [Animation frames](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) · [Event timestamps](https://developer.mozilla.org/en-US/docs/Web/API/Event/timeStamp) · [Page visibility](https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event)
