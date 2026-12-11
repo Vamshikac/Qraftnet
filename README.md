@@ -14,4 +14,4 @@ The project is intended for screening support. Clinical diagnosis is outside its
 
 ## Development status
 
-Phase 1 project setup is complete locally and awaiting review. The local environment uses Python 3.12.10. Dataset research, data processing, experiments, model training, gameplay and webcam development, and hardware integration are pending. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the project log.
+EEG research inference is complete through Phase 4.6. The Astro Rescue attention-game prototype is available locally in Phase 5.1 for synthetic sessions. See the [game design and launch instructions](docs/architecture/GAME_DESIGN.md) and [project log](PROJECT_STATUS.md).

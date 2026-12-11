@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astro Rescue</title>
+  <link rel="stylesheet" href="./game.css">
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand"><span class="orbit" aria-hidden="true">✧</span> ASTRO RESCUE</span>
+    <span class="planet"><span aria-hidden="true">✦</span> Planet Lumen</span>
+  </header>
+  <main>
+    <section id="home" class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow">Rescue mission · Planet Lumen</p>
+        <h1 id="title">Astro<br><em>Rescue.</em></h1>
+        <p class="intro">Little aliens are stranded on Lumen. Ready to bring them home?</p>
+        <button id="launch" class="primary">Start mission <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+    <section id="mission" class="mission" hidden aria-labelledby="stage">
+      <div class="briefing">
+        <p class="eyebrow" id="phase"></p>
+        <h2 id="stage" tabindex="-1"></h2>
+        <p id="instruction"></p>
+        <p id="detail"></p>
+        <p id="timer" class="timer" role="timer" hidden></p>
+        <div class="actions">
+          <button class="primary" id="next" hidden></button>
+          <button class="secondary" id="stop" hidden>Stop mission</button>
+          <button class="secondary" id="download" hidden>Download demo log</button>
+          <button class="secondary" id="restart" hidden>Return to orbit</button>
+        </div>
+      </div>
+      <div class="board-panel" id="board-panel">
+        <div class="board" id="board" aria-label="Alien search grid"></div>
+        <p id="feedback" role="status"></p>
+        <dl id="summary" hidden></dl>
+      </div>
+    </section>
+    <noscript>Astro Rescue requires JavaScript.</noscript>
+  </main>
+  <footer><span>QRAFT-Net research prototype</span><span>Demo sessions only</span></footer>
+</body>
+</html>

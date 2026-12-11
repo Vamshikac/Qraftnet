@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.6: Research model persistence and recording-level inference complete. Phase 5 awaits separate approval.
+Phase 5.1: Astro Rescue design, dataset alignment and playable prototype approved for release on `feature/attention-game`. Phase 5.2 awaits separate approval.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -24,6 +24,7 @@ Phase 4.6: Research model persistence and recording-level inference complete. Ph
 - [x] EEG baseline model training (Phase 4.4)
 - [x] Detailed EEG model evaluation (Phase 4.5)
 - [x] Research model persistence and inference (Phase 4.6)
+- [x] Astro Rescue design, alignment and playable prototype (Phase 5.1)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
@@ -111,6 +112,14 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Five read-only BALLADEER integration recordings reproduced the private archived feature rows exactly. All five passed the inference gate and produced identical results before and after saving. This exercise used refit records and measures software behavior.
 - All 48 tests passed, including six new inference tests for serialization, compatibility, malformed inputs and withheld predictions. The dependency check passed in the existing Python 3.12 environment. See the [inference documentation](docs/architecture/EEG_INFERENCE.md) for versions, run commands and artifact trust requirements.
 
+### Phase 5.1 Astro Rescue
+
+- Reran the read-only BALLADEER behavioral audit and confirmed 150 valid Robots summaries, four score slots for speed and errors, 14 entries in each `maxBots` array, 83 files with hit fields and 148 with fractional speed values. The source describes 14 timed rows of 20 seconds each. The mapping of rows to exported blocks, per-session target distribution, exact scoring and item response timing remain unverified.
+- Built a browser-native space adventure with original assets, interactive tutorial, independent practice and one seeded 45-second assessment. Separated rendering, protocol configuration, monotonic events and replayable scoring. Synthetic demonstration data stay in memory or a user-requested local download.
+- The results and export use `interaction_rate` for distinct cells toggled per minute in completed blocks. Incomplete blocks leave the metric undefined. Rechecked all 2,100 `maxBots` entries against the bundled description and audit formulas. The field spans 0–47, with no verified mapping to exported working speed or the meaning of zero.
+- All 48 existing Python tests and 11 synthetic browser checks passed. Edge checks covered the playable flow, simulated timeout, interruption and export replay. The menu was visually checked in desktop Edge. No participant testing occurred.
+- See the [design and launch instructions](docs/architecture/GAME_DESIGN.md), [feature mapping](docs/architecture/GAME_FEATURE_MAPPING.md), and [event schema](docs/architecture/GAME_EVENT_SCHEMA.md).
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -139,7 +148,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) an
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Await separate approval before beginning Phase 5. Retain age and prevalence controls, and prespecify independent age-balanced evaluation of the EEG comparator, calibration and withholding coverage before any fusion use.
+Await separate approval before merging or beginning Phase 5.2. Next, verify display and input timing, compare seeded forms and prespecify age-appropriate usability and repeatability criteria.
 
 ## 10. Development Log
 
@@ -174,3 +183,4 @@ Await separate approval before beginning Phase 5. Retain age and prevalence cont
 
 - Reran all 42 Phase 4.5 tests, pushed commit `96d742cc1b7a2598af5410114850b51bcbc96233` to `origin/main`, and verified synchronization with a clean checkout before Phase 4.6.
 - Saved the private Phase 4.6 research bundle and verified the five-recording integration path. Approved the Phase 4.6 release.
+- Phase 4.6 was released as `fa3f3f75fb44c79cb0d99e9bfc60645fe97f6144`. Phase 5.1 was developed on `feature/attention-game` from that commit.

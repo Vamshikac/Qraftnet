@@ -38,6 +38,7 @@ gameplay_recordings/
 *.fdt
 *.joblib
 *.qraft-eeg-model
+astro-rescue-demo*.json
 
 # Credentials and local configuration
 .env
