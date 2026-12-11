@@ -18,7 +18,7 @@ from qraftnet.evaluation.eeg_baseline import assessment_target, evaluate, partic
 from qraftnet.ingestion.balladeer import BalladeerDataset, DatasetError
 
 
-def read_cohorts(root, feature_directory):
+def read_cohorts(root, feature_directory, *, include_quality=False):
     dataset = BalladeerDataset(root)
     inventory = dataset.inventory()
     feature_directory = feature_directory.resolve()
@@ -65,9 +65,15 @@ def read_cohorts(root, feature_directory):
             if target is None:
                 excluded[key]["undetermined_assessment"] += 1
                 continue
-            cohorts[key].append((recording.participant.key, recording.session_key, target,
-                                 recording.participant.recruitment.value, ages[recording.participant.key],
-                                 values.ravel()))
+            row = (recording.participant.key, recording.session_key, target,
+                   recording.participant.recruitment.value, ages[recording.participant.key], values.ravel())
+            if include_quality:
+                qc = json.loads(archive["recording_qc"].item())
+                usable, total = qc["usable_samples"], qc["rows"]
+                if not 0 <= usable <= total or total <= 0:
+                    raise DatasetError("invalid_recording_quality_counts")
+                row += (usable / total,)
+            cohorts[key].append(row)
     if not seen:
         raise DatasetError("no_recording_archives")
     return cohorts, excluded, len(records), len(seen), archive_subjects

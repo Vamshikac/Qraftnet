@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.4: EEG baseline training and participant-grouped evaluation complete. Awaiting approval before committing or starting Phase 4.5.
+Phase 4.5: Detailed EEG evaluation and virtual EEG roadmap amendment complete. Awaiting approval before committing or starting Phase 4.6.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -22,10 +22,12 @@ Phase 4.4: EEG baseline training and participant-grouped evaluation complete. Aw
 - [x] EEG preprocessing and window quality (Phase 4.2)
 - [x] EEG feature extraction and validation (Phase 4.3)
 - [x] EEG baseline model training (Phase 4.4)
+- [x] Detailed EEG model evaluation (Phase 4.5)
 - [ ] Attention assessment game
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
-- [ ] Physical hardware integration
+- [ ] Virtual EEG Hardware Simulation
+- [ ] Physical EEG Hardware Integration
 - [ ] Website and database
 - [ ] Report generation
 - [ ] Final testing
@@ -93,6 +95,13 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Private export generated 677 recording summaries. The pretraining audit found 136 unique participants with definite assessments (86 yes, 50 no), excluded 20 undetermined participants across 80 summaries, and found 2,057 missing feature cells. Seven strata supported five folds and 591 held-out recording predictions per model. Each 256 Hz stratum had only one negative participant and was skipped.
 - Retrospective results varied across cohorts. The Robots EPOC X forest reached 0.817 mean balanced accuracy and 0.805 mean AUROC, compared with 0.803 AUROC for age alone. Both EPOC Plus 128 Hz forests predicted every held-out record positive at the fixed threshold. See the baseline report for all folds and confusion matrices.
 
+### Phase 4.5 detailed EEG evaluation
+
+- Reused the private summaries and the seven evaluable cohorts. Compared age-only, EEG-only and combined models on the same participant folds. Fixed sensitivity tests included age and quality strata, feature-family ablations and class weighting. SVM sigmoid calibration used nested training-fold predictions.
+- In Robots EPOC X, combined forest minus age AUROC was +0.011 (95% conditional interval ?0.107 to +0.129). The combined logistic model had worse Brier error than age alone. Class-weighted EPOC Plus forests still predicted every held-out participant positive.
+- All 42 tests passed. Real-data evaluation completed and produced aggregate score tables and calibration plots. No fitted models were persisted. [Detailed evaluation](docs/experiments/EEG_MODEL_EVALUATION.md)
+- Added a planned Virtual EEG Hardware Simulation phase before Physical EEG Hardware Integration. The roadmap covers shared acquisition, replay, synthetic streams, timestamps, configurable rates, fault injection and end-to-end integration checks.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -121,7 +130,7 @@ Fixed EEG baseline experiments and confounding checks are documented in the Phas
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Review Phase 4.4, especially the age comparator, cohort imbalance and device/task confounding. External validation and any later optimization require a separate validation design. Wait for approval before committing or starting Phase 4.5.
+Review Phase 4.5 and prespecify independent age-balanced evaluation for future fusion candidates. Keep age and prevalence controls, with the Robots EPOC X EEG forest as a conditional research comparator. Wait for approval before committing or starting Phase 4.6.
 
 ## 10. Development Log
 
@@ -148,3 +157,6 @@ Review Phase 4.4, especially the age comparator, cohort imbalance and device/tas
 
 - Reran all 30 Phase 4.3 tests and pushed 6f3b478af276c7296b6acc81b94eafdc61b3735e to origin/main. Verified a clean and synchronized checkout before Phase 4.4.
 - Generated private recording-only feature tables, audited class support before fit, and completed the grouped baseline comparisons. The Phase 4.4 changes remain unstaged.
+
+- Reran all 38 Phase 4.4 tests and pushed 9d33c2afa3c1ce700a9da7d9d513ddeca38f9c0e to origin/main. Verified a synchronized clean checkout before Phase 4.5.
+- Completed Phase 4.5 detailed internal evaluation and the roadmap amendment. Phase 4.5 remains unstaged.
