@@ -35,6 +35,8 @@ Use a session-monotonic reference. Fit device-to-reference offset and drift usin
 
 The Astro Rescue client now emits playthrough-scoped browser anchors for this future adapter boundary. They support game-side event identity and within-document timing. A paired external clock observation is still needed to estimate offset and drift. The current game neither starts nor aligns external devices. [Astro Rescue integration handover](ASTRO_RESCUE_HANDOVER.md)
 
+For the local demo, a surrounding coordinator uses the game session UUID to start and stop synthetic EEG. It records a software-only clock estimate and exports separately derived features and availability in `qraftnet-demo-session-v1`. The demo supplies no external time validation or live predictions. [Demo session contract](DEMO_INTEGRATION.md)
+
 Use a versioned session lifecycle: created, permission verified, capturing, finalized or interrupted, processed, and reviewed. Reject unverified consent and camera scopes. A finalized manifest records expected versus received checksummed streams. Retry uploads idempotently using session, stream and sequence keys. Duplicate identical chunks are accepted once and conflicting chunks enter review. Partial sessions get explicit status. Version derivatives by source checksum, schema, config and analysis run. Persist metadata transactionally and keep pending objects outside the reportable set until verified.
 
 ## Privacy and retention

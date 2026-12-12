@@ -80,8 +80,8 @@ class Simulation:
     def __post_init__(self):
         if type(self.rate_hz) is not int or not 81 <= self.rate_hz <= 512:
             raise ValueError("rate_hz must be an integer between 81 and 512")
-        if not _bounded(self.duration_s, 1, 120):
-            raise ValueError("duration_s must be between 1 and 120")
+        if not _bounded(self.duration_s, 1, 420) or math.ceil(self.duration_s * self.rate_hz) > 61440:
+            raise ValueError("duration_s must be between 1 and 420 and within the 61440-sample budget")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("seed must be an unsigned 32-bit integer")
         if not _bounded(self.noise_uv, 0, 2000):
@@ -120,6 +120,7 @@ class VirtualEEG:
                                        "simulation_session_elapsed", "synthetic")
         self._clock = clock
         self.state = State.DISCONNECTED
+        self.started_at_s = None
         self.scheduled_samples = 0
         self.completed = False
 
@@ -133,7 +134,7 @@ class VirtualEEG:
         self._random = Random(self.config.seed)
         self._phases = [[self._random.uniform(0, math.tau) for _ in BANDS]
                         for _ in self.config.channels]
-        self._started = self._clock()
+        self.started_at_s = self._clock()
         self.scheduled_samples = 0
         self.completed = False
         self.state = State.STREAMING
@@ -150,7 +151,7 @@ class VirtualEEG:
         if self.state != State.STREAMING:
             return ()
         config = self.config
-        elapsed = max(0, self._clock() - self._started)
+        elapsed = max(0, self._clock() - self.started_at_s)
         total = math.ceil(config.duration_s * config.rate_hz)
         due = min(total, math.floor(elapsed * config.rate_hz + 1e-9) + 1)
         packets = []

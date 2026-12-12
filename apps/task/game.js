@@ -295,7 +295,8 @@ function endSession(status, reason = null, announcement = "") {
   if (ended) return;
   ended = true;
   log.record("session_end", null, { status, reason });
-  const report = scoreSession(protocol, log.snapshot());
+  const events = log.snapshot();
+  const report = scoreSession(protocol, events);
   const complete = report.status === "completed" && report.completedRounds === plannedRounds;
   screen("Mission debrief", complete ? "Rescue complete" : "Rescue ended early",
     complete ? "Your rescue team is back in orbit." : "Your completed rounds are included below.",
@@ -341,6 +342,8 @@ function endSession(status, reason = null, announcement = "") {
   download.hidden = false;
   restart.textContent = complete ? "Return to orbit" : "Start over";
   restart.hidden = false;
+  const finalized = structuredClone(sessionExport(events, report));
+  queueMicrotask(() => window.dispatchEvent(new CustomEvent("astro-rescue:session-finalized", { detail: finalized })));
 }
 
 get("launch").onclick = showTutorial;
@@ -354,11 +357,14 @@ restart.onclick = () => {
   presentationEvents = [];
   get("launch").focus();
 };
+function sessionExport(events, report) {
+  return { schemaVersion: protocol === fixedProtocol ? 2 : 3, purpose: "synthetic_demo", protocol,
+    status: report.status, capture: log.capture(), events, report, presentationEvents: presentationEvents.slice() };
+}
+
 download.onclick = () => {
   const events = log.snapshot();
-  const report = scoreSession(protocol, events);
-  const payload = { schemaVersion: protocol === fixedProtocol ? 2 : 3, purpose: "synthetic_demo", protocol,
-    status: report.status, capture: log.capture(), events, report, presentationEvents: presentationEvents.slice() };
+  const payload = sessionExport(events, scoreSession(protocol, events));
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
   const link = Object.assign(document.createElement("a"), { href: url, download: "astro-rescue-demo.json" });
   link.click();

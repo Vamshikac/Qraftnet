@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
 import sys
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -19,11 +20,20 @@ ASSETS = {
 }
 API = "/api/eeg/v1/"
 MAX_BODY = 8192
+DEMO_ASSETS = {
+    "/integration/": "index.html",
+    "/integration/demo.css": "demo.css",
+    "/integration/demo.js": "demo.js",
+    "/integration/session.js": "session.js",
+}
+MEDIA = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".png": "image/png"}
 
 
 class VirtualEEGServer(HTTPServer):
-    def __init__(self, port=8760, monitor=None):
+    def __init__(self, port=8760, monitor=None, *, browser_tests=False):
         self.monitor = monitor if monitor is not None else Monitor()
+        self.browser_tests = browser_tests
         super().__init__(("127.0.0.1", port), Handler)
 
     def get_request(self):
@@ -60,13 +70,33 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local_request():
             return
-        if self.path == API + "state":
+        path = urlsplit(self.path).path
+        if path == API + "state":
             self._json(200, self.server.monitor.snapshot())
-        elif self.path in ASSETS:
-            name, media_type = ASSETS[self.path]
+        elif path in ASSETS:
+            name, media_type = ASSETS[path]
             self._send(200, media_type, (ROOT / "apps" / "virtual-eeg" / name).read_bytes())
         else:
-            self._json(404, {"error": "unknown resource"})
+            asset = self._demo_asset(path)
+            if asset is None:
+                self._json(404, {"error": "unknown resource"})
+            else:
+                self._send(200, MEDIA[asset.suffix], asset.read_bytes())
+
+    def _demo_asset(self, path):
+        if path in DEMO_ASSETS:
+            return ROOT / "apps" / "integration" / DEMO_ASSETS[path]
+        if path.startswith("/game/"):
+            game = ROOT / "apps" / "task"
+            name = path.removeprefix("/game/")
+            if not name or name.endswith("/"):
+                name += "index.html"
+            asset = (game / name).resolve()
+            if asset.is_relative_to(game) and asset.suffix in MEDIA and asset.is_file():
+                return asset
+        if self.server.browser_tests and path in ("/tests/demo_integration.html", "/tests/demo_integration.js"):
+            return ROOT / "tests" / Path(path).name
+        return None
 
     def do_POST(self):
         if not self._local_request():
@@ -74,10 +104,9 @@ class Handler(BaseHTTPRequestHandler):
         monitor = self.server.monitor
         actions = {
             API + "connect": monitor.connect,
-            API + "stop": monitor.stop,
             API + "disconnect": monitor.disconnect,
         }
-        if self.path not in actions and self.path != API + "start":
+        if self.path not in actions and self.path not in (API + "start", API + "stop"):
             self._json(404, {"error": "unknown resource"})
             return
         try:
@@ -88,7 +117,16 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("expected application/json")
             body = json.loads(self.rfile.read(size)) if size else {}
             if self.path == API + "start":
-                monitor.start(simulation_from_json(body))
+                if not isinstance(body, dict):
+                    raise ValueError("expected a JSON object")
+                session_id = body.pop("session_id", None)
+                monitor.start(simulation_from_json(body), session_id=session_id)
+            elif self.path == API + "stop":
+                if not isinstance(body, dict) or body.keys() - {"session_id"}:
+                    raise ValueError("stop accepts only session_id")
+                if "session_id" in body and not isinstance(body["session_id"], str):
+                    raise ValueError("session_id must be a string")
+                monitor.stop(session_id=body.get("session_id"))
             else:
                 if body != {}:
                     raise ValueError("this action takes no parameters")
@@ -110,8 +148,9 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8760)
+    parser.add_argument("--browser-tests", action="store_true", help="Serve the local integration regression page.")
     args = parser.parse_args()
-    with VirtualEEGServer(args.port) as server:
+    with VirtualEEGServer(args.port, browser_tests=args.browser_tests) as server:
         print(f"SIMULATED EEG monitor at http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

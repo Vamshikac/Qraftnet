@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. The user approved the Phase 7 retrospective BALLADEER models and the Phase 8.1 synthetic acquisition module. The next approved task is integration readiness for the December 14 review.
+Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 7 retrospective BALLADEER evaluation and Phase 8.1 synthetic acquisition are published. The user approved the local integration for December 14. The next approved task is Phase 8.2 archived EEG replay.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -201,6 +201,13 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Reused Phase 4 processing on 113 exact participant/task/session EEG pairs and experienced zero extraction failures. Models used the same participant-separated splits within each hardware stratum. EPOC X 128 Hz had 60 paired participants and EPOC Plus 128 Hz had 50. EPOC Plus 256 Hz had three pairs and insufficient class support. All feature archives were stored outside Git and evaluation scores remained in memory.
 - Equal and quality-guided fusion had pooled AUROC .768 and .766 in EPOC X, versus .760 for age and .761 for EEG. EPOC Plus fusion gave .580, versus .655 for behaviour-only. Quality weighting produced no measurable advantage over equal weighting. Zero usable EEG coverage dropped the EEG branch, and the function withheld when both branches were absent. Poor-quality stress results differed by cohort.
 - All 71 Python tests passed, including eight new tests for exact matching, participant isolation, feature and label eligibility, metrics, and missing or incompatible modalities. Repeating the real-data evaluation produced byte-identical aggregate JSON. This is an internal session-level evaluation using real BALLADEER recordings only. Existing EEG models, Astro Rescue and the simulator/website interface were preserved. See the [methods, results and integration interface](docs/experiments/BALLADEER_BEHAVIOURAL_AND_FUSION.md).
+- Phase 7 was saved as `1512c1530bdf39dcda880b0463e09cdc8192f429` on `origin/feature/model-integration`. All 71 Python regressions passed at the approved checkpoint. The branch was synchronized and clean before integration work.
+
+### Local integration for the December 14 review
+
+- The same-origin demo links Astro Rescue and virtual EEG with the game-owned UUID. It starts acquisition after practice, finalizes it after the game ends, replays game features, and exports a versioned summary with synthetic EEG quality and features. An occupied simulator leaves the game playable and the summary reports EEG unavailable.
+- The summary carries software clock-probe information and game anchors. Inconsistent probe intervals withhold the mapping. The demo emits no live research prediction and uses no camera or physical sensor. A future webcam adapter can supply session-bound derived summaries. Suha's branch was unavailable locally and remotely at inspection and was left untouched. See the [demo launch and integration contract](docs/architecture/DEMO_INTEGRATION.md).
+- All 72 Python regressions and 26 standalone Astro Rescue checks passed. The accelerated Edge integration run verified the website bridge, JSON download, incomplete game-only fallback, webcam availability and inconsistent-clock rejection. The unaccelerated Edge run completed 12 rounds and 240 scored seconds, produced 118 usable simulated EEG windows, and mapped 38 game anchors. All twelve round starts were within the nominal simulated acquisition schedule.
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
@@ -230,7 +237,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md), [
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Connect Astro Rescue and virtual EEG for the local synthetic demonstration. Keep the optional webcam interface independent of application development. Any research deployment requires independently validated eligibility, calibration, cross-device clocks and cross-game transfer.
+Add BALLADEER EEG replay with historical provenance separate from Astro Rescue. Connect Suha's module through the optional webcam interface after it is available. Any research deployment requires independent validation.
 
 ## 10. Development Log
 

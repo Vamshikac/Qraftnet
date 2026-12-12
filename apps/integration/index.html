@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astro Rescue Integration · QRAFT-Net</title>
+  <link rel="stylesheet" href="/integration/demo.css">
+  <script type="module" src="/integration/demo.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="brand">QRAFT-NET</p>
+      <h1>Astro Rescue integration demo</h1>
+      <p id="status" role="status">EEG acquisition starts after practice.</p>
+    </div>
+    <div class="actions">
+      <label><input id="use-eeg" type="checkbox" checked> Use simulated EEG</label>
+      <button type="button" id="download" disabled>Download session summary</button>
+    </div>
+  </header>
+  <main>
+    <iframe title="Astro Rescue" id="game"></iframe>
+    <details>
+      <summary>Session summary JSON</summary>
+      <pre id="summary"></pre>
+    </details>
+  </main>
+</body>
+</html>

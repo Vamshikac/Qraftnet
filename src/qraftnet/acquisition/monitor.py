@@ -1,7 +1,7 @@
 """In-memory monitor state and the Phase 4 pipeline adapter."""
 
 from time import monotonic
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import numpy as np
 
@@ -44,6 +44,7 @@ class Monitor:
     def __init__(self, clock=monotonic):
         self._clock = clock
         self._device = VirtualEEG(Simulation(), clock)
+        self._clock_id = str(uuid4())
         self._session_id = None
         self._packets = []
         self._quality = None
@@ -59,21 +60,31 @@ class Monitor:
         self._device.disconnect()
         self._advance()
 
-    def start(self, config):
+    def start(self, config, session_id=None):
+        if session_id is not None:
+            if not isinstance(session_id, str):
+                raise ValueError("session_id must be a canonical UUID4")
+            identity = UUID(session_id)
+            if identity.version != 4 or str(identity) != session_id:
+                raise ValueError("session_id must be a canonical UUID4")
         self._advance()
         if self._device.state != State.CONNECTED:
             raise StateError("the device must be connected and idle")
+        if session_id is not None and session_id == self._session_id:
+            raise StateError("session_id is already assigned")
         self._device = VirtualEEG(config, self._clock)
         self._device.connect()
         self._device.start()
-        self._session_id = str(uuid4())
+        self._session_id = session_id if session_id is not None else str(uuid4())
         self._packets.clear()
         self._quality = None
         self._features = None
         self._last_analysis = -float("inf")
         self._finished = False
 
-    def stop(self):
+    def stop(self, session_id=None):
+        if session_id is not None and (not self._session_id or session_id != self._session_id):
+            raise StateError("session_id does not match the active or retained acquisition")
         self._advance()
         self._device.stop()
         self._advance()
@@ -151,6 +162,8 @@ class Monitor:
                        "channel_names": metadata.scalp_channels, "rate_hz": metadata.rate_hz,
                        "units": metadata.units, "clock": metadata.time_origin},
             "connection": device.state.value,
+            "timing": {"clock_domain": "simulator_monotonic_seconds", "clock_id": self._clock_id,
+                       "acquisition_started_s": device.started_at_s, "server_monotonic_s": self._clock()},
             "session": {
                 "id": self._session_id,
                 "planned_duration_s": device.config.duration_s,

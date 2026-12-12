@@ -3,6 +3,7 @@ from http.client import HTTPConnection
 import json
 from threading import Thread
 import unittest
+from uuid import uuid4
 
 import numpy as np
 
@@ -206,3 +207,30 @@ class VirtualEEGTests(unittest.TestCase):
             self.assertEqual(code, 200)
             self.assertEqual(state["connection"], "disconnected")
             self.assertFalse(state["availability"]["prediction"])
+
+    def test_shared_session_clock_and_scoped_stop(self):
+        with self.http_client() as client:
+            def request(action, body=None):
+                client.request("GET" if body is None else "POST", "/api/eeg/v1/" + action,
+                               None if body is None else json.dumps(body), {"Content-Type": "application/json"})
+                response = client.getresponse()
+                return response.status, json.loads(response.read())
+
+            key = str(uuid4())
+            self.assertEqual(request("connect", {})[0], 200)
+            self.assertEqual(request("start", {"session_id": "invalid"})[0], 400)
+            self.assertEqual(request("start", {"rate_hz": 512, "duration_s": 420})[0], 400)
+            status, started = request("start", {"session_id": key, "duration_s": 420})
+            self.assertEqual(status, 200)
+            self.assertEqual(started["session"]["id"], key)
+            self.assertEqual(started["timing"]["acquisition_started_s"], 0)
+            self.now = 8
+            self.assertEqual(request("stop", {"session_id": str(uuid4())})[0], 409)
+            self.assertEqual(request("state")[1]["session"]["status"], "running")
+            status, finished = request("stop", {"session_id": key})
+            self.assertEqual(status, 200)
+            self.assertEqual(finished["session"]["status"], "stopped")
+            self.assertEqual(finished["timing"]["server_monotonic_s"], 8)
+            self.assertEqual(finished["timing"]["clock_id"], started["timing"]["clock_id"])
+            self.assertTrue(finished["availability"]["features"])
+            self.assertFalse(finished["compatibility"]["model_compatible"])

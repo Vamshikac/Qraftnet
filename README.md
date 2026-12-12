@@ -21,3 +21,5 @@ Astro Rescue has software verification with synthetic sessions. Clinical validit
 Use the [Astro Rescue handover](docs/architecture/ASTRO_RESCUE_HANDOVER.md) to launch the game and replay exports in the browser or Python. See the [project log](PROJECT_STATUS.md) for results and current limitations.
 
 The local virtual EEG monitor provides seeded synthetic acquisition, Phase 4 quality assessment and feature extraction, and a versioned JSON interface. See the [virtual EEG launch and integration guide](docs/architecture/VIRTUAL_EEG.md).
+
+The December review demo coordinates Astro Rescue and simulated EEG under one anonymous session ID and exports a versioned summary. See the [integrated launch, verification and website interface](docs/architecture/DEMO_INTEGRATION.md).
