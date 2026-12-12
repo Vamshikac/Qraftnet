@@ -96,3 +96,7 @@ Thumbs.db
 Desktop.ini
 .idea/
 .vscode/
+
+# Locally downloaded webcam runtime and model
+/apps/webcam/vendor/
+qraftnet-webcam-demo*.json

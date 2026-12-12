@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; media-src 'self' blob:; object-src 'none'">
+  <title>Webcam observations · QRAFT-Net</title>
+  <link rel="stylesheet" href="./webcam.css">
+  <script type="module" src="./webcam.js"></script>
+</head>
+<body>
+  <header><span>QRAFT-NET</span><span>LOCAL CAMERA DEMO</span></header>
+  <main>
+    <h1>Webcam observations</h1>
+    <p>Camera access is optional. Frames are processed in this tab. Downloads contain derived measurements only.</p>
+    <p class="status" id="status" role="status">Camera off</p>
+    <div class="actions">
+      <button type="button" id="start">Enable camera</button>
+      <button type="button" id="stop" disabled>Stop camera</button>
+      <button type="button" id="reference" disabled>Set neutral reference</button>
+      <button type="button" id="download" disabled>Download summary</button>
+    </div>
+    <div class="panels">
+      <section aria-labelledby="preview-title">
+        <div class="preview-heading">
+          <h2 id="preview-title">Camera preview</h2>
+          <label class="mirror-toggle"><input type="checkbox" id="mirror" checked> Mirror camera</label>
+        </div>
+        <div class="preview">
+          <p id="placeholder">Camera off</p>
+          <div class="preview-display" id="preview-display" data-mirrored="true" hidden>
+            <video id="video" autoplay muted playsinline aria-label="Private camera preview"></video>
+            <canvas id="landmarks" aria-hidden="true"></canvas>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="quality-title">
+        <h2 id="quality-title">Observation quality</h2>
+        <dl>
+          <div><dt>Sampled frames</dt><dd id="sampled">0</dd></div>
+          <div><dt>Usable pose fraction</dt><dd id="usable">—</dd></div>
+          <div><dt>Near neutral reference</dt><dd id="neutral">—</dd></div>
+          <div><dt>Mean adjacent head movement</dt><dd id="movement">—</dd></div>
+        </dl>
+        <p id="reference-status">Face the screen and hold still while setting a neutral reference.</p>
+        <ul id="rejections" aria-label="Frame exclusions"></ul>
+        <p class="scope">These technical observations describe head movement and framing. Gaze, attention, and clinical status are outside this demo.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

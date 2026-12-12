@@ -25,3 +25,5 @@ The local virtual EEG monitor provides seeded synthetic acquisition, Phase 4 qua
 The December review demo coordinates Astro Rescue and simulated EEG under one anonymous session ID and exports a versioned summary. See the [integrated launch, verification and website interface](docs/architecture/DEMO_INTEGRATION.md).
 
 The EEG monitor can also replay a local BALLADEER recording with separate historical provenance. See the [archived replay launch and verification guide](docs/architecture/BALLADEER_EEG_REPLAY.md).
+
+The standalone Phase 6 webcam demo reports local frame quality and coarse head movement. See the [camera launch and optional application handoff](docs/architecture/WEBCAM_OBSERVATIONS.md).

@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 12 December 2026
+Last updated: 13 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. The user approved Phase 8.2 archived BALLADEER replay after manual verification. Phase 6 local webcam observations are the next approved work.
+Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 8.2 archived BALLADEER replay is published. The user manually verified and approved Phase 6, including the mirrored webcam preview. Phase 10 local website, database, reporting and integration is the next approved work.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -33,7 +33,8 @@ Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen.
 - [x] Attention assessment game and integration handover (Phase 5.6)
 - [x] Retrospective BALLADEER behavioural baselines (Phase 7.1)
 - [x] Retrospective BALLADEER quality-guided fusion evaluation (Phase 7.2)
-- [ ] Webcam module
+- [x] Standalone opt-in webcam observation demo (Phase 6)
+- [ ] Application webcam integration and independent validation
 - [ ] QRAFT-Net fusion
 - [x] Virtual EEG Hardware Simulation · seeded synthetic acquisition and monitor
 - [x] Virtual EEG Hardware Simulation · paced BALLADEER replay for Robots EPOC X 128 Hz (Phase 8.2)
@@ -217,6 +218,14 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - A complete real archive produced 37,651 original rows, 142 usable and 4 rejected windows, with exact recording-median and support-count agreement against the offline Phase 4 pipeline. The archived source checksum was unchanged. Edge verified real-time playback, the archival label, historical pairing and switching back to synthetic. All 78 Python tests passed.
 - A separate full real-clock Edge run completed 295.882 seconds of replay and delivered all 37,893 declared rows, with 138 usable and 9 rejected windows. All 26 standalone Astro Rescue checks passed. The integrated archive-occupied regression completed the synthetic game and kept the unrelated replay out of a second game's summary.
 - Resolved a local monitor startup conflict on port 8760. Several Windows listeners had served newer monitor files with stale API code, so the catalog returned 404 and the state lacked replay fields. Restarted one exclusive listener against the verified local dataset. Edge selected an archive, streamed 1,031 rows, switched sources and stopped cleanly. The API listed 71 choices, a duplicate launch was rejected, and all 79 Python tests passed.
+- The approved replay was saved as `61639d774a8ca376c3ec0bcb7ac2d2ccd3160c2f` and pushed to `origin/feature/model-integration`. The checkout was clean and matched GitHub after 79 Python tests, 26 standalone Astro Rescue checks and the archive-occupied integration regression passed.
+
+### Phase 6 local webcam observations
+
+- Added opt-in local camera capture, sampled-frame quality checks, neutral-reference-relative head orientation and derived-only summary export. The app uses checksum-verified local MediaPipe assets and never requests audio. It releases capture on stop or tab exit and clears the preview. [Launch and webcam handoff](docs/architecture/WEBCAM_OBSERVATIONS.md)
+- The optional app interface binds observations to an anonymous UUID and rejects foreign-session summary requests. Astro Rescue, EEG, fusion, and Suha's branch were left untouched. Webcam observations do not establish gaze, attention, clinical status or external timing.
+- All 79 Python regressions and four webcam browser checks passed. Edge exercised the local model with a browser-generated stream of the vendor fixture, including a neutral reference and session switching. A separate fake-device check reached the native media API, requested no audio, made zero external resource requests during capture, released the track and fitted the mobile viewport. No physical camera or participant was used.
+- Enabled the `Mirror camera` display toggle by default and draw single-face landmarks in the same display layer as the video. All four Edge webcam checks passed, including shared overlay geometry with letterboxing and at mobile width, unchanged raw video pixels and landmark mask, and unchanged derived measurements when toggling.
 - Limits include the supported hardware stratum, strict primary timestamp order and local read-only operation. Historical timestamps remain private. Exact event synchronization, physical capture and clinical validation remain open. See the [launch and interface guide](docs/architecture/BALLADEER_EEG_REPLAY.md).
 
 ## 5. Technical Decisions
@@ -247,7 +256,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md), [
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Implement the Phase 6 local webcam observation module independently of Suha's branch. Keep archived replay separate from live observations. Research deployment requires independent validation.
+Integrate the approved modules with local demo-session persistence and descriptive reporting for Phase 10. Keep archived replay separate from live observations. Research deployment requires independent validation.
 
 ## 10. Development Log
 
