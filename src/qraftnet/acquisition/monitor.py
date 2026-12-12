@@ -1,11 +1,13 @@
 """In-memory monitor state and the Phase 4 pipeline adapter."""
 
+from bisect import bisect_left
 from time import monotonic
 from uuid import UUID, uuid4
 
 import numpy as np
 
-from qraftnet.acquisition.virtual import Fault, Simulation, State, StateError, VirtualEEG
+from qraftnet.acquisition.replay import ArchivedEEG
+from qraftnet.acquisition.virtual import AcquisitionSource, Fault, Simulation, State, StateError, VirtualEEG
 from qraftnet.eeg.features import FEATURES, aggregate_recording, extract_window
 from qraftnet.eeg.preprocessing import Coverage, Settings, assess
 
@@ -43,7 +45,7 @@ def _list_with_nulls(values):
 class Monitor:
     def __init__(self, clock=monotonic):
         self._clock = clock
-        self._device = VirtualEEG(Simulation(), clock)
+        self._device: AcquisitionSource = VirtualEEG(Simulation(), clock)
         self._clock_id = str(uuid4())
         self._session_id = None
         self._packets = []
@@ -67,14 +69,24 @@ class Monitor:
             identity = UUID(session_id)
             if identity.version != 4 or str(identity) != session_id:
                 raise ValueError("session_id must be a canonical UUID4")
+        self._require_idle()
+        if session_id is not None and session_id == self._session_id:
+            raise StateError("session_id is already assigned")
+        self._begin(VirtualEEG(config, self._clock), session_id)
+
+    def start_replay(self, catalog, token):
+        self._require_idle()
+        self._begin(catalog.open(token, self._clock))
+
+    def _require_idle(self):
         self._advance()
         if self._device.state != State.CONNECTED:
             raise StateError("the device must be connected and idle")
-        if session_id is not None and session_id == self._session_id:
-            raise StateError("session_id is already assigned")
-        self._device = VirtualEEG(config, self._clock)
-        self._device.connect()
-        self._device.start()
+
+    def _begin(self, device: AcquisitionSource, session_id=None):
+        device.connect()
+        device.start()
+        self._device = device
         self._session_id = session_id if session_id is not None else str(uuid4())
         self._packets.clear()
         self._quality = None
@@ -104,11 +116,9 @@ class Monitor:
         rate = metadata.rate_hz
         packets = self._packets
         if not self._finished:
-            length = PREVIEW_SECONDS * rate
-            first_sequence = self._device.scheduled_samples - length
-            packets = [packet for packet in packets[-length:] if packet.sequence >= first_sequence]
-        # Synthetic packets have a native counter. A skipped tick splits the filter span.
-        settings = Settings(gap_s=1.5 / rate, counter_modulus=rate)
+            packets = self._recent(PREVIEW_SECONDS)
+        settings = (Settings.for_device(metadata) if isinstance(self._device, ArchivedEEG)
+                    else Settings(gap_s=1.5 / rate, counter_modulus=rate))
         coverage = Coverage()
         feature_windows = []
         latest = None
@@ -120,6 +130,8 @@ class Monitor:
             latest = {
                 "start_s": packets[window.start].sample.timestamp_s,
                 "end_s": packets[window.stop - 1].sample.timestamp_s + 1 / rate,
+                "playback_start_s": packets[window.start].elapsed_s,
+                "playback_end_s": packets[window.stop - 1].elapsed_s + 1 / rate,
                 "values": _list_with_nulls(values),
             }
         self._quality = {
@@ -147,33 +159,47 @@ class Monitor:
             "provisional": not self._finished,
         }
 
+    def _recent(self, seconds):
+        first = bisect_left(self._packets, self._device.elapsed_s - seconds, key=lambda packet: packet.elapsed_s)
+        return self._packets[first:]
+
     def snapshot(self):
         self._advance()
         device = self._device
         metadata = device.metadata
         due = device.scheduled_samples
-        # A bounded recent slice is sufficient for the monitor and website polling.
-        recent = [packet for packet in self._packets[-2 * metadata.rate_hz:]
-                  if packet.sequence >= due - 2 * metadata.rate_hz]
+        recent = self._recent(2)
         latest = self._packets[-1] if self._packets else None
+        archived = isinstance(device, ArchivedEEG)
         return {
             "schema": "qraftnet-eeg-monitor-v1",
-            "source": {"kind": device.origin, "label": "SIMULATED EEG", "device": metadata.device,
+            "source": {"kind": device.origin,
+                       "label": "ARCHIVED BALLADEER REPLAY" if archived else "SIMULATED EEG",
+                       "device": metadata.device, "reference": metadata.reference,
                        "channel_names": metadata.scalp_channels, "rate_hz": metadata.rate_hz,
-                       "units": metadata.units, "clock": metadata.time_origin},
+                       "units": metadata.units, "clock": metadata.time_origin,
+                       **({"recording_id": device.token, "recording_label": device.label,
+                           "expected_rows": metadata.expected_rows,
+                           "auxiliary_columns": metadata.auxiliary_columns,
+                           "column_count": metadata.column_count} if archived else {})},
+            "historical_game": device.historical_game if archived else None,
             "connection": device.state.value,
-            "timing": {"clock_domain": "simulator_monotonic_seconds", "clock_id": self._clock_id,
+            "timing": {"clock_domain": ("replay_playback_monotonic_seconds" if archived
+                                       else "simulator_monotonic_seconds"), "clock_id": self._clock_id,
                        "acquisition_started_s": device.started_at_s, "server_monotonic_s": self._clock()},
             "session": {
                 "id": self._session_id,
-                "planned_duration_s": device.config.duration_s,
+                "planned_duration_s": device.duration_s,
+                "playback_elapsed_s": device.elapsed_s,
                 "scheduled_samples": due, "delivered_samples": len(self._packets),
-                "missing_samples": due - len(self._packets),
+                "missing_samples": None if archived else due - len(self._packets),
                 "status": ("idle" if self._session_id is None else "completed" if device.completed
                            else "stopped" if self._finished else "running"),
             },
             "latest_samples": [
                 {"sequence": packet.sequence, "timestamp_s": packet.sample.timestamp_s,
+                 "original_timestamp_s": packet.sample.original_timestamp_s,
+                 "counter": packet.sample.counter, "playback_elapsed_s": packet.elapsed_s,
                  "values_uv": [value if np.isfinite(value) else None for value in packet.sample.scalp_uv]}
                 for packet in recent
             ],
@@ -181,10 +207,11 @@ class Monitor:
             "features": self._features,
             "availability": {
                 "live_signal": (device.state == State.STREAMING and latest is not None
-                                and due - 1 - latest.sequence < max(1, round(metadata.rate_hz / 4))
+                                and device.elapsed_s - latest.elapsed_s <= .25
                                 and any(np.isfinite(latest.sample.scalp_uv))),
                 "features": self._features is not None and self._features["latest_valid_window"] is not None,
                 "prediction": False,
             },
-            "compatibility": {"model_compatible": False, "reason": "unsupported_recording_origin"},
+            "compatibility": {"model_compatible": False, "reason": (
+                "historical_inference_not_evaluated" if archived else "unsupported_recording_origin")},
         }

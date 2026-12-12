@@ -3,7 +3,8 @@ import { mapAnchors, webcamSummary } from "/integration/session.js";
 
 const results = document.getElementById("results");
 const demoFrame = document.querySelector("iframe");
-const realClock = new URLSearchParams(location.search).has("real-clock");
+const options = new URLSearchParams(location.search);
+const realClock = options.has("real-clock");
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -129,7 +130,15 @@ async function verify() {
 
   // A separate acquisition deliberately occupies the simulator. The game must not stop it.
   get("restart").click();
-  const foreign = await eeg("start", { duration_s: 20 });
+  let foreign;
+  if (options.has("archive-busy")) {
+    const { recordings } = await eeg("replay-catalog");
+    check(recordings.length > 0, "Archived-busy check requires a local replay catalog.");
+    foreign = await eeg("replay", { recording_id: recordings[0].id });
+    check(foreign.source.kind === "balladeer_lossless_replay", "Foreign source is not archived replay.");
+  } else {
+    foreign = await eeg("start", { duration_s: 20 });
+  }
   try {
     practiceToRoute(get);
     await waitFor(() => monitor("status").textContent.includes("EEG unavailable"),
@@ -148,7 +157,7 @@ async function verify() {
   } finally {
     await eeg("stop", { session_id: foreign.session.id });
   }
-  results.textContent += "PASS occupied simulator · game-only summary · unrelated acquisition preserved\n";
+  results.textContent += `PASS occupied simulator · game-only summary · ${foreign.source.kind} acquisition preserved\n`;
 
   const probe = { sendMs: 1000, receiveMs: 1004, serverS: 7.002, clockId: "local" };
   const syntheticProbeState = { timing: { clock_id: "local", clock_domain: "simulator_monotonic_seconds",

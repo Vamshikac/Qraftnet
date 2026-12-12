@@ -9,6 +9,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 .top {
   display: flex; justify-content: space-between; align-items: center; gap: .8rem;
@@ -47,4 +48,6 @@ dd { margin: .25rem 0 0; font-size: 1.15rem; font-weight: 700; }
 #reasons { margin: .65rem 0; padding-left: 1rem; font-size: .8rem; }
 #reasons:empty { display: none; }
 .compatibility { border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .8rem; font-size: .8rem; color: #dfd0a9; }
+#historical { margin-top: .65rem; }
+#historical-game { margin-top: .45rem; line-height: 1.5; }
 @media (max-width: 775px) { .dashboard { grid-template-columns: minmax(0, 1fr); } }

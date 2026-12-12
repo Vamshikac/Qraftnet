@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 7 retrospective BALLADEER evaluation and Phase 8.1 synthetic acquisition are published. The user approved the local integration for December 14. The next approved task is Phase 8.2 archived EEG replay.
+Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. The user approved Phase 8.2 archived BALLADEER replay after manual verification. Phase 6 local webcam observations are the next approved work.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -36,7 +36,7 @@ Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen.
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
 - [x] Virtual EEG Hardware Simulation · seeded synthetic acquisition and monitor
-- [ ] Virtual EEG Hardware Simulation · paced BALLADEER replay
+- [x] Virtual EEG Hardware Simulation · paced BALLADEER replay for Robots EPOC X 128 Hz (Phase 8.2)
 - [ ] Physical EEG Hardware Integration
 - [ ] Website and database
 - [ ] Report generation
@@ -208,6 +208,16 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - The same-origin demo links Astro Rescue and virtual EEG with the game-owned UUID. It starts acquisition after practice, finalizes it after the game ends, replays game features, and exports a versioned summary with synthetic EEG quality and features. An occupied simulator leaves the game playable and the summary reports EEG unavailable.
 - The summary carries software clock-probe information and game anchors. Inconsistent probe intervals withhold the mapping. The demo emits no live research prediction and uses no camera or physical sensor. A future webcam adapter can supply session-bound derived summaries. Suha's branch was unavailable locally and remotely at inspection and was left untouched. See the [demo launch and integration contract](docs/architecture/DEMO_INTEGRATION.md).
 - All 72 Python regressions and 26 standalone Astro Rescue checks passed. The accelerated Edge integration run verified the website bridge, JSON download, incomplete game-only fallback, webcam availability and inconsistent-clock rejection. The unaccelerated Edge run completed 12 rounds and 240 scored seconds, produced 118 usable simulated EEG windows, and mapped 38 game anchors. All twelve round starts were within the nominal simulated acquisition schedule.
+- The approved integration was saved as `d39467ca9a87dda8595f5eaefff4e6a7021f0023` and pushed to `origin/feature/model-integration`. All 72 Python regressions and the accelerated integration check passed before the commit. The branch was clean and matched GitHub before Phase 8.2.
+
+### Phase 8.2 archived BALLADEER EEG replay
+
+- Added read-only replay for archived Attention Robots Desktop EPOC X 128 Hz recordings through the Phase 4 loader. The monitor labels synthetic, archived and unavailable physical sources separately. It uses the recorded sample timestamps for pacing, preserving scalp values, native channel metadata, timestamp gaps, counters and the optional original clock.
+- The opted-in catalog exposed 71 opaque recording choices. Fifty-nine had a verified gameplay summary from the same archived participant, task and session folder. Replay IDs are separate from live game IDs. The demo continues with EEG unavailable if a replay occupies the simulator. It never attaches archived gameplay to a live session. Classifiers were not loaded or evaluated.
+- A complete real archive produced 37,651 original rows, 142 usable and 4 rejected windows, with exact recording-median and support-count agreement against the offline Phase 4 pipeline. The archived source checksum was unchanged. Edge verified real-time playback, the archival label, historical pairing and switching back to synthetic. All 78 Python tests passed.
+- A separate full real-clock Edge run completed 295.882 seconds of replay and delivered all 37,893 declared rows, with 138 usable and 9 rejected windows. All 26 standalone Astro Rescue checks passed. The integrated archive-occupied regression completed the synthetic game and kept the unrelated replay out of a second game's summary.
+- Resolved a local monitor startup conflict on port 8760. Several Windows listeners had served newer monitor files with stale API code, so the catalog returned 404 and the state lacked replay fields. Restarted one exclusive listener against the verified local dataset. Edge selected an archive, streamed 1,031 rows, switched sources and stopped cleanly. The API listed 71 choices, a duplicate launch was rejected, and all 79 Python tests passed.
+- Limits include the supported hardware stratum, strict primary timestamp order and local read-only operation. Historical timestamps remain private. Exact event synchronization, physical capture and clinical validation remain open. See the [launch and interface guide](docs/architecture/BALLADEER_EEG_REPLAY.md).
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
@@ -237,7 +247,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md), [
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Add BALLADEER EEG replay with historical provenance separate from Astro Rescue. Connect Suha's module through the optional webcam interface after it is available. Any research deployment requires independent validation.
+Implement the Phase 6 local webcam observation module independently of Suha's branch. Keep archived replay separate from live observations. Research deployment requires independent validation.
 
 ## 10. Development Log
 

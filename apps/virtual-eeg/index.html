@@ -8,17 +8,23 @@
   <script type="module" src="/monitor.js"></script>
 </head>
 <body>
-  <header class="top"><span>QRAFT-NET</span><strong>SIMULATED EEG</strong></header>
+  <header class="top"><span>QRAFT-NET</span><strong id="source-badge">SIMULATED EEG</strong></header>
   <main>
     <div class="title">
       <h1>Virtual EEG monitor</h1>
       <p id="connection" role="status">Connecting to monitor…</p>
     </div>
     <form id="controls">
-      <label>Sampling rate <select name="rate_hz"><option>128</option><option>256</option><option>500</option></select></label>
-      <label>Duration (seconds) <input name="duration_s" type="number" min="1" max="120" value="20" required></label>
-      <label>Seed <input name="seed" type="number" min="0" max="4294967295" value="42" required></label>
-      <label>Scenario <select name="scenario">
+      <label>Source <select id="source">
+        <option value="synthetic">Synthetic EEG</option>
+        <option value="archive" disabled>Archived BALLADEER replay</option>
+        <option disabled>Physical EEG unavailable</option>
+      </select></label>
+      <label id="recording-label" hidden>Local recording <select id="recording"></select></label>
+      <label data-synthetic>Sampling rate <select name="rate_hz"><option>128</option><option>256</option><option>500</option></select></label>
+      <label data-synthetic>Duration (seconds) <input name="duration_s" type="number" min="1" max="120" value="20" required></label>
+      <label data-synthetic>Seed <input name="seed" type="number" min="0" max="4294967295" value="42" required></label>
+      <label data-synthetic>Scenario <select name="scenario">
         <option value="normal">Normal</option><option value="noise">High noise</option>
         <option value="drops">Missing samples</option><option value="flat">Flat channels</option>
         <option value="gap">Signal interruption</option>
@@ -48,7 +54,11 @@
         </dl>
         <ul id="reasons"></ul>
         <p class="muted" id="features">Waiting for a usable analysis window.</p>
-        <p class="compatibility">Research model unavailable for synthetic input.</p>
+        <p class="compatibility" id="model-state">Research model unavailable for synthetic input.</p>
+        <details id="historical" hidden>
+          <summary>Historical BALLADEER gameplay</summary>
+          <p id="historical-game" class="muted"></p>
+        </details>
       </section>
     </div>
   </main>

@@ -17,6 +17,12 @@ class VirtualEEGTests(unittest.TestCase):
     def setUp(self):
         self.now = 0
 
+    def test_monitor_refuses_a_second_listener_on_the_same_port(self):
+        with VirtualEEGServer(0) as server:
+            with self.assertRaises(OSError):
+                with VirtualEEGServer(server.server_port):
+                    self.fail("A second EEG server accepted the occupied port")
+
     def device(self, **changes):
         source = VirtualEEG(Simulation(**changes), lambda: self.now)
         source.connect()

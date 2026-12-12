@@ -23,3 +23,5 @@ Use the [Astro Rescue handover](docs/architecture/ASTRO_RESCUE_HANDOVER.md) to l
 The local virtual EEG monitor provides seeded synthetic acquisition, Phase 4 quality assessment and feature extraction, and a versioned JSON interface. See the [virtual EEG launch and integration guide](docs/architecture/VIRTUAL_EEG.md).
 
 The December review demo coordinates Astro Rescue and simulated EEG under one anonymous session ID and exports a versioned summary. See the [integrated launch, verification and website interface](docs/architecture/DEMO_INTEGRATION.md).
+
+The EEG monitor can also replay a local BALLADEER recording with separate historical provenance. See the [archived replay launch and verification guide](docs/architecture/BALLADEER_EEG_REPLAY.md).

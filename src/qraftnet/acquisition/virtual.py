@@ -30,6 +30,7 @@ class StreamMetadata:
 class Packet:
     sequence: int
     sample: EEGSample
+    elapsed_s: float
 
 
 class AcquisitionSource(Protocol):
@@ -39,6 +40,16 @@ class AcquisitionSource(Protocol):
     def metadata(self) -> StreamMetadata | EEGMetadata: ...
     @property
     def state(self) -> State: ...
+    @property
+    def duration_s(self) -> float: ...
+    @property
+    def elapsed_s(self) -> float: ...
+    @property
+    def started_at_s(self) -> float | None: ...
+    @property
+    def scheduled_samples(self) -> int: ...
+    @property
+    def completed(self) -> bool: ...
     def connect(self) -> None: ...
     def disconnect(self) -> None: ...
     def start(self) -> None: ...
@@ -128,6 +139,14 @@ class VirtualEEG:
         if self.state == State.DISCONNECTED:
             self.state = State.CONNECTED
 
+    @property
+    def duration_s(self):
+        return self.config.duration_s
+
+    @property
+    def elapsed_s(self):
+        return self.scheduled_samples / self.metadata.rate_hz
+
     def start(self):
         if self.state != State.CONNECTED:
             raise StateError("connect the device before starting acquisition")
@@ -175,7 +194,7 @@ class VirtualEEG:
                     values[channel] = math.nan
                 elif "flat" in kinds:
                     values[channel] = 0.0
-            packets.append(Packet(index, EEGSample(stamp, index % config.rate_hz, tuple(values))))
+            packets.append(Packet(index, EEGSample(stamp, index % config.rate_hz, tuple(values)), stamp))
         self.scheduled_samples = due
         if elapsed >= config.duration_s:
             self.completed = True
