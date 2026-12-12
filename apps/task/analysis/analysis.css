@@ -1,0 +1,9 @@
+.extractor { width: min(100% - 2rem, 62rem); margin-inline: auto; padding-block: clamp(2rem, 6vw, 5rem); }
+.extractor h1 { font-size: clamp(2.4rem, 6vw, 4.7rem); line-height: 1.02; }
+.extractor h2 { font-size: 1.6rem; letter-spacing: -.025em; }
+.extractor section { margin-block: 1.25rem; padding: 1rem; border: 1px solid #424467; border-radius: .8rem; background: #171a34; }
+.extractor label { display: block; font-weight: 800; margin-bottom: .65rem; }
+.extractor input { display: block; max-width: 100%; margin-bottom: .85rem; color: inherit; }
+.extractor pre { overflow: auto; max-block-size: 27rem; padding: .75rem; background: #0e1127; border-radius: .55rem; }
+.extractor button:disabled { opacity: .55; }
+.bar a { color: var(--mint); }

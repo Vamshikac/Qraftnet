@@ -14,4 +14,8 @@ The project is intended for screening support. Clinical diagnosis is outside its
 
 ## Development status
 
-Phase 1 project setup is complete locally and awaiting review. The local environment uses Python 3.12.10. Dataset research, data processing, experiments, model training, gameplay and webcam development, and hardware integration are pending. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the project log.
+Phase 5 is complete. The approved Astro Rescue design and mechanics are frozen. The demo includes four missions with twelve 20-second rounds, optional voice and audio assistance from NOVA, and a separate fixed-rule comparison mode. JSON exports preserve replayable scores and playthrough-scoped browser timing anchors for future integration. EEG research inference is complete through Phase 4.6.
+
+Astro Rescue has software verification with synthetic sessions. Clinical validity, numerical equivalence with BALLADEER and synchronization with external devices require separate validation.
+
+Use the [Astro Rescue handover](docs/architecture/ASTRO_RESCUE_HANDOVER.md) to launch the game and replay exports in the browser or Python. See the [project log](PROJECT_STATUS.md) for results and current limitations.

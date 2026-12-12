@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astro Rescue</title>
+  <link rel="stylesheet" href="./game.css">
+  <link rel="stylesheet" href="./immersion.css">
+  <script type="module" src="./game.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <span class="brand"><span class="orbit" aria-hidden="true">✧</span> ASTRO RESCUE</span>
+    <span class="planet"><span aria-hidden="true">✦</span> <span id="destination">Planet Lumen</span></span>
+  </header>
+  <main>
+    <section id="home" class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow">Rescue mission · Planet Lumen</p>
+        <h1 id="title">Astro<br><em>Rescue.</em></h1>
+        <p class="intro">Little aliens are stranded on Lumen. Ready to bring them home?</p>
+        <button id="launch" class="primary">Start mission <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="nova-home"></div>
+    </section>
+    <section id="mission" class="mission" hidden aria-labelledby="stage">
+      <div class="briefing">
+        <p class="eyebrow" id="phase"></p>
+        <h2 id="stage" tabindex="-1"></h2>
+        <p id="instruction"></p>
+        <p id="detail"></p>
+        <p id="timer" class="timer" role="timer" hidden></p>
+        <div class="actions">
+          <button class="primary" id="next" hidden></button>
+          <button class="secondary" id="pause" hidden>Take a break</button>
+          <button class="secondary" id="stop" hidden>Stop mission</button>
+          <button class="secondary" id="download" hidden>Download demo log</button>
+          <button class="secondary" id="restart" hidden>Return to orbit</button>
+        </div>
+      </div>
+      <div class="board-panel" id="board-panel">
+        <div id="scene" class="flight-scene" aria-hidden="true" hidden>
+          <div class="flight-stars"></div><div class="flight-planet"><i></i></div>
+          <div class="flight-terrain"></div>
+          <div class="flight-beam"></div>
+          <div class="flight-passenger"><span class="alien mint shape-jelly antenna-1">
+            <i class="antenna"></i><i class="body"><i class="eyes"></i><i class="belly"></i></i>
+          </span></div>
+          <div class="flight-ship"><i></i></div>
+          <div class="flight-sparkles">✦　✧　✦</div>
+          <div class="flight-progress"><i></i></div>
+        </div>
+        <div class="board" id="board" aria-label="Alien search grid"></div>
+        <p id="feedback" role="status"></p>
+        <dl id="summary" hidden></dl>
+        <div id="route" hidden></div>
+        <div id="rounds" hidden></div>
+      </div>
+      <div id="nova-mission"></div>
+    </section>
+    <template id="nova-template">
+      <aside id="nova" class="nova" aria-label="NOVA mission assistance">
+        <div class="nova-bubble">
+          <p id="nova-dialogue" role="status"></p>
+          <p id="nova-status" class="nova-status" role="status" hidden></p>
+          <button id="nova-skip" hidden>Skip animation</button>
+        </div>
+        <button type="button" id="nova-toggle" aria-label="NOVA settings" aria-expanded="false" aria-controls="nova-settings">
+          <span class="nova-robot" aria-hidden="true">
+            <span class="nova-antenna"></span><span class="nova-head"><span class="nova-face">
+              <i></i><i></i><b></b>
+            </span></span><span class="nova-thruster"></span>
+          </span>
+          <span class="nova-toggle-label">Settings</span>
+        </button>
+        <div id="nova-settings" class="nova-toolbar" role="group" aria-label="Voice, sound and motion settings" hidden>
+          <div class="nova-controls">
+            <button id="nova-voice" aria-pressed="false">Voice</button>
+            <button id="nova-replay">Replay voice</button>
+            <button id="nova-sound" aria-pressed="false">Sound &amp; music</button>
+            <button id="nova-mute" aria-pressed="false">Mute</button>
+            <button id="nova-motion" aria-pressed="false">Reduced motion</button>
+          </div>
+        </div>
+      </aside>
+    </template>
+    <noscript>Astro Rescue requires JavaScript.</noscript>
+  </main>
+  <footer><span>QRAFT-Net research prototype</span><span>Demo sessions only</span></footer>
+</body>
+</html>

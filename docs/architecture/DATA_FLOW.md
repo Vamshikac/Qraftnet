@@ -33,6 +33,8 @@ sequenceDiagram
 
 Use a session-monotonic reference. Fit device-to-reference offset and drift using shared markers before and during acquisition, including known bench pulses or display-marker tests as appropriate. Track residuals and acquisition latency separately. Validate a tolerance per feature and prediction horizon before enabling cross-stream windows. Refit or quarantine after reset. If an anchor is missing, continue with eligible within-stream analysis or a declared coarse session summary. Preserve BALLADEER session-folder matching separately from the prospective clock contract.
 
+The Astro Rescue client now emits playthrough-scoped browser anchors for this future adapter boundary. They support game-side event identity and within-document timing. A paired external clock observation is still needed to estimate offset and drift. The current game neither starts nor aligns external devices. [Astro Rescue integration handover](ASTRO_RESCUE_HANDOVER.md)
+
 Use a versioned session lifecycle: created, permission verified, capturing, finalized or interrupted, processed, and reviewed. Reject unverified consent and camera scopes. A finalized manifest records expected versus received checksummed streams. Retry uploads idempotently using session, stream and sequence keys. Duplicate identical chunks are accepted once and conflicting chunks enter review. Partial sessions get explicit status. Version derivatives by source checksum, schema, config and analysis run. Persist metadata transactionally and keep pending objects outside the reportable set until verified.
 
 ## Privacy and retention

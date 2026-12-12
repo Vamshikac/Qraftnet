@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 11 December 2026
+Last updated: 12 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 4.6: Research model persistence and recording-level inference complete. Phase 5 awaits separate approval.
+Phase 5 is complete. The user verified and approved the final Astro Rescue demo. The approved design and mechanics are frozen. Phase 6 awaits authorization.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -24,7 +24,13 @@ Phase 4.6: Research model persistence and recording-level inference complete. Ph
 - [x] EEG baseline model training (Phase 4.4)
 - [x] Detailed EEG model evaluation (Phase 4.5)
 - [x] Research model persistence and inference (Phase 4.6)
-- [ ] Attention assessment game
+- [x] Astro Rescue design, alignment and playable prototype (Phase 5.1)
+- [x] Astro Rescue four-planet gameplay and timing checks (Phase 5.2)
+- [x] Astro Rescue mission-specific rules and balanced alien variants (Phase 5.3)
+- [x] Astro Rescue immersion, animations and voice assistance (Phase 5.3.1)
+- [x] Astro Rescue behavioural feature extraction (Phase 5.4)
+- [x] BALLADEER–Astro Rescue behavioural compatibility audit (Phase 5.5)
+- [x] Attention assessment game and integration handover (Phase 5.6)
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
 - [ ] Virtual EEG Hardware Simulation
@@ -111,6 +117,72 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - Five read-only BALLADEER integration recordings reproduced the private archived feature rows exactly. All five passed the inference gate and produced identical results before and after saving. This exercise used refit records and measures software behavior.
 - All 48 tests passed, including six new inference tests for serialization, compatibility, malformed inputs and withheld predictions. The dependency check passed in the existing Python 3.12 environment. See the [inference documentation](docs/architecture/EEG_INFERENCE.md) for versions, run commands and artifact trust requirements.
 
+### Phase 5.1 Astro Rescue
+
+- Reran the read-only BALLADEER behavioral audit and confirmed 150 valid Robots summaries, four score slots for speed and errors, 14 entries in each `maxBots` array, 83 files with hit fields and 148 with fractional speed values. The source describes 14 timed rows of 20 seconds each. The mapping of rows to exported blocks, per-session target distribution, exact scoring and item response timing remain unverified.
+- Built a browser-native space adventure with original assets, interactive tutorial, independent practice and one seeded 45-second assessment. Separated rendering, protocol configuration, monotonic events and replayable scoring. Synthetic demonstration data stay in memory or a user-requested local download.
+- The results and export use `interaction_rate` for distinct cells toggled per minute in completed blocks. Incomplete blocks leave the metric undefined. Rechecked all 2,100 `maxBots` entries against the bundled description and audit formulas. The field spans 0–47, with no verified mapping to exported working speed or the meaning of zero.
+- All 48 existing Python tests and 11 synthetic browser checks passed. Edge checks covered the playable flow, simulated timeout, interruption and export replay. The menu was visually checked in desktop Edge. No participant testing occurred.
+- See the [design and launch instructions](docs/architecture/GAME_DESIGN.md), [feature mapping](docs/architecture/GAME_FEATURE_MAPPING.md), and [event schema](docs/architecture/GAME_EVENT_SCHEMA.md).
+
+### Phase 5.2 Astro Rescue gameplay
+
+- Preserved the landing art and alien style. Added the four-planet route, three 20-second rounds per planet, briefings with optional narration, reduced-motion-aware transitions, optional breaks and a final descriptive summary. Configurable scored duration is 240 seconds by default.
+- Balanced the same target and distractor characteristics across every scored round. Each grid has one or two targets per row and quadrant. Every position is used for a target two to five times across the twelve saved forms. These are synthetic balance properties.
+- Added raw timing markers and replayable round, planet and session totals. Partial rounds stay out of aggregate score calculations. Interaction rate remains separate from historical BALLADEER working speed, and the `maxBots` mapping is unresolved.
+- All 48 existing Python tests and 15 standard browser checks passed. An additional Edge timing check passed using three real-clock rounds and synthetic clicks. Timeout handling was 3.1–9.2 ms after the logical deadline. Physical display and input latency were outside the measurement. See the [browser results](docs/architecture/GAME_DESIGN.md#browser-checks).
+
+### Phase 5.3 Astro Rescue varied missions
+
+- Versioned the four mission rules and added unscored comprehension checks before new rules. The fixed-rule comparison remains available. Round events retain the active rule ID and replay rejects incompatible rule IDs.
+- Added six original body shapes and three colours. Every scored board keeps six targets, and every included shape-colour pair contains one target and three distractors. The twelve layouts are deterministic and retain the per-row and per-quadrant target constraints.
+- All 48 Python tests and 17 browser checks passed. The approved landing page and orbit artwork were preserved, and EEG modules were untouched. Difficulty equivalence and BALLADEER compatibility remain unvalidated.
+
+### Phase 5.3.1 Astro Rescue immersion
+
+- Added NOVA, subtitle-backed browser voice, opt-in synthesized music and chimes, mute, replay, scene skip and reduced motion. The approved artwork and scored creature designs remain in use.
+- Flight, arrival, rescue and celebration use progression alone. The scored view suppresses NOVA, voice, music and cinematic motion before grid onset. Transitions use a separate presentation event stream on the gameplay clock. Breaks retain the existing pause/resume events.
+- All 48 Python tests, 20 standard Edge checks and the optional real-clock timing check passed. Each sampled round retained 20,000 ms of logical scored time. Edge observed deadlines 1.6–6.7 ms late. The EEG modules, protocol generator and scoring module were untouched during Phase 5.3.1.
+
+#### Review corrections
+
+- Reworked alignment with a full-width NOVA panel, grouped toolbar, clearer planet cards and mission results. Checked the three requested desktop sizes, tablet and portrait/landscape mobile layouts. Captured review screenshots under the ignored `tmp/astro-rescue-review` directory.
+- Confirmed the old voice selector chose an online provider and lacked a no-start watchdog and queue-drain handling. The exact round-two failure did not recur in the earlier native baseline. The updated controller prefers installed English voices, keeps one live utterance, waits for cancellation, and retries bounded provider failures without retaining stale narration.
+- All 48 Python tests and 21 standard Edge checks passed. The full native, real-clock twelve-round run reached the final debrief with replay and all 240 seconds of scored time. A separate process-scoped Windows audio meter detected NOVA's speech output. No EEG, scoring, seeded layouts, or event schema changes were made in this correction.
+- The user manually checked the corrected interface and approved the game release on the feature branch.
+
+### Phase 5.4 Astro Rescue behavioural features
+
+- Published the approved game as commit `836380fc6e157af0108fce007941615a7ff78b57` on `origin/feature/attention-game`. Before implementation, the checkout was clean and matched the remote branch. The release passed all 48 Python tests, 21 standard browser checks, and both optional browser runs for native narration and real-clock timing.
+- Built a local file-in/JSON-out extractor based on the existing game scorer. The extractor supports fixed-rule and varied-mission demo logs and recomputes round, mission and session features from raw events. It flags missing coverage instead of assigning scores to unstarted or interrupted rounds.
+- All 25 standard browser checks passed after implementation. The twelve-round synthetic browser export yielded 240,000 ms of scored time, 12 hits, 60 omissions, 12 commissions and 6 distinct toggled items/min. A hand-counted interrupted-session fixture separated observed partial activity from completed-round outcomes. No participant or model evaluation was performed.
+- Added an independent Python replay, feature library and command-line entry point. See [behavioural feature definitions and launch instructions](docs/architecture/GAME_BEHAVIOUR_FEATURES.md).
+- Before saving Phase 5.4, all 52 Python tests and 25 standard browser checks passed. The Python extractor agreed with the browser on five synthetic exports, including a full varied session, partial varied and fixed sessions, a completed zero-response round, and a log with no recorded rounds. The approved game and EEG modules were unchanged.
+- Pushed Phase 5.4 as `6de3abc95754ff367d59cff7f5fb41f37431f81c` and verified a clean, synchronized feature branch before starting Phase 5.5. Both optional browser checks also passed.
+
+### Phase 5.5 compatibility audit
+
+- Read all 150 valid Attention Robots summaries in place. All contained four speed and error fields and a 14-position `maxBots` array. Eighty-three had the four hit fields. No identifiers or per-record values were exported.
+- Means of `maxBots` positions 2–4, 5–7, 8–10 and 11–13 reproduced all 600 speed values. The maximum residual was 0.00000333. The older exhaustive split covering all 14 positions remains a distinct negative check. Position semantics, why the edge positions are omitted, and error block grouping remain unresolved.
+- Documented the compatibility matrix and prospective validation requirements in the [Phase 5.5 report](docs/research/BALLADEER_ASTRO_RESCUE_COMPATIBILITY.md). No cross-game behavioural feature has verified numerical equivalence. For historical-only research, the shared fields support 131 definite labels, with hits available for a distinct 73-person definite subset. The reproducible audit and positive and negative synthetic triplet checks passed.
+- Pushed Phase 5.5 as `93923452a694eea2751fcb6bb2ee54a168659ef4` and verified a clean synchronized checkout before starting Phase 5.6. The read-only audit recheck, 52 Python tests and 25 browser checks plus both optional checks passed.
+
+### Phase 5.6 final Astro Rescue verification
+
+- Verified both complete twelve-round game modes, training, progression, timed playback, summaries and JSON replay. Added an optional versioned capture envelope with a fresh playthrough ID, browser-clock anchor markers and scoped stimulus IDs. Gameplay, scoring, artwork and EEG modules were preserved.
+- All 52 Python tests and 26 standard browser checks passed. The Python extractor agreed with the browser on eight cases, including complete fixed and varied exports and interrupted and incomplete evidence. Replays reject mismatched IDs and clock anchors. The unaccelerated timing check retained 20,000 ms of logical scored time in each sampled round.
+- Added the [integration handover](docs/architecture/ASTRO_RESCUE_HANDOVER.md). The browser-side timestamps support structured future capture. External clock alignment, consented device recording, cross-game use and clinical validity remain outside this phase.
+- The remaining unaccelerated Edge narration check passed on retry with one initial activation. All twelve rounds, the break, the final narration and replay completed. The first attempt stalled at Ember round 1 after the first voice reported an interruption and the fallback emitted no word-boundary callback before timeout. Native speech reliability can vary by browser or voice provider. The approved narration code was unchanged.
+
+#### Phase 5.6 presentation review
+
+- Replaced the full-width NOVA panel with a compact bottom-right subtitle and keyboard-accessible settings disclosure. The game hides both NOVA and the scene before revealing the scored grid. The debrief retains the JSON export and presents round details in four expandable planet sections.
+- Added distinct animated arrivals and environments for Lumen, Aqua, Ember and Nebula, plus departure, hyperspace, score-independent beam-up scenes and the final celebration. Motion can be skipped or reduced.
+- Bound timeouts to their active round and made navigation callbacks single-use for their scene. Each round now has a planet- and round-specific cue. The final dialogue and celebration require all twelve timeouts and a completed replay. In the prior release, manually invoking a saved Nebula round-one callback twice jumped the live view directly to round three, then replay rejected the invalid progression. Normal progression in that release did not reproduce the reported early farewell. Prior native tests compared speech with the current subtitle. The revised tests independently specify the expected cue.
+- Native voice recovery retries provider interruptions that occur before a word boundary, prefers a local voice that recently completed a cue, and retains subtitle and replay fallback. The controller discards obsolete utterance callbacks on scene changes.
+- All 52 Python tests and 26 standard Edge checks passed. Eight browser fixtures matched the independent Python feature extractor. The optional three-round timing check preserved 20,000 ms per round and measured 2.8–5.5 ms of browser timeout delay. Responsive checks passed at 1024×768, 1366×768, 1920×1080, 820×1180, 390×700, 320×568 and 667×375. A trusted keyboard check verified Enter, Tab and Escape with focus restoration. Screenshots are under the ignored `tmp/astro-rescue-review/phase56/` directory. The scoring and protocol modules, scored alien styling, capture anchors, feature extraction and EEG modules were preserved.
+- The final native Edge run passed all 27 checks with one initial user activation. It verified 20 narration checkpoints and final replay over all 240 seconds of scored time. Nebula round 2 had its own completion cue, and the farewell first played after round 3. The run recorded zero speech requests, starts or word boundaries during scored grids. Native behavior on other browsers and voice providers remains unverified.
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -133,13 +205,13 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) an
 ## 8. Known Issues
 - Both official Figshare versions have identical archive checksums. Their 158 participants reconcile exactly to the local task folders. The paper reports 164 participants, and public sources do not explain the six-person difference in the comparison recruitment count. Recruitment group and assessment status encode different outcomes.
 - Same-session paths identify 153 unique candidate participants. Available timing data do not independently validate event-level lag or drift. The Robots block exports and Tobii object logs do not supply a shared trigger.
-- The published Robots working-speed formulation could not be reproduced from the decimal block fields and maxBots values using the tested transformations. Per-session stimulus layouts, exact block scoring, and the release build remain undocumented.
+- The local Robots block-speed fields are reproduced by four `maxBots` triplet means. The mapping to the publication's session score, position semantics, per-session stimulus layouts, error aggregation and release build remain unresolved.
 - The intended temporal outcome, EEG hardware specification, independent synchronization anchors and use-specific EEG window decisions remain open.
 
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Await separate approval before beginning Phase 5. Retain age and prevalence controls, and prespecify independent age-balanced evaluation of the EEG comparator, calibration and withholding coverage before any fusion use.
+Await authorization before Phase 6. Only necessary integration fixes are permitted for Astro Rescue. Any future integration requires separately approved consent handling and external clock validation. Cross-game use requires independently approved paired validation.
 
 ## 10. Development Log
 
@@ -174,3 +246,4 @@ Await separate approval before beginning Phase 5. Retain age and prevalence cont
 
 - Reran all 42 Phase 4.5 tests, pushed commit `96d742cc1b7a2598af5410114850b51bcbc96233` to `origin/main`, and verified synchronization with a clean checkout before Phase 4.6.
 - Saved the private Phase 4.6 research bundle and verified the five-recording integration path. Approved the Phase 4.6 release.
+- Phase 4.6 was released as `fa3f3f75fb44c79cb0d99e9bfc60645fe97f6144`. Phase 5.1 was developed on `feature/attention-game` from that commit.
