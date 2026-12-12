@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5 is complete. The user verified and approved the final Astro Rescue demo. The approved design and mechanics are frozen. Phase 6 awaits authorization.
+Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 8.1 synthetic virtual EEG acquisition and the local website interface are approved on `feature/model-integration`. The next approved work is the retrospective BALLADEER behavioural and fusion evaluation.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -33,7 +33,8 @@ Phase 5 is complete. The user verified and approved the final Astro Rescue demo.
 - [x] Attention assessment game and integration handover (Phase 5.6)
 - [ ] Webcam module
 - [ ] QRAFT-Net fusion
-- [ ] Virtual EEG Hardware Simulation
+- [x] Virtual EEG Hardware Simulation · seeded synthetic acquisition and monitor
+- [ ] Virtual EEG Hardware Simulation · paced BALLADEER replay
 - [ ] Physical EEG Hardware Integration
 - [ ] Website and database
 - [ ] Report generation
@@ -183,6 +184,14 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - All 52 Python tests and 26 standard Edge checks passed. Eight browser fixtures matched the independent Python feature extractor. The optional three-round timing check preserved 20,000 ms per round and measured 2.8–5.5 ms of browser timeout delay. Responsive checks passed at 1024×768, 1366×768, 1920×1080, 820×1180, 390×700, 320×568 and 667×375. A trusted keyboard check verified Enter, Tab and Escape with focus restoration. Screenshots are under the ignored `tmp/astro-rescue-review/phase56/` directory. The scoring and protocol modules, scored alien styling, capture anchors, feature extraction and EEG modules were preserved.
 - The final native Edge run passed all 27 checks with one initial user activation. It verified 20 narration checkpoints and final replay over all 240 seconds of scored time. Nebula round 2 had its own completion cue, and the farewell first played after round 3. The run recorded zero speech requests, starts or word boundaries during scored grids. Native behavior on other browsers and voice providers remains unverified.
 
+### Virtual EEG acquisition and local website interface
+
+- Implemented a seeded, multichannel source with configurable rates, duration, band amplitudes and noise. It schedules timestamped packets and supports interruptions, dropped samples, flat and missing channels, and manual connection changes. The common source contract uses the original Phase 4 sample type.
+- The localhost monitor and versioned JSON API expose waveforms, availability, quality, feature matrices and research model incompatibility. Live quality describes the trailing 20-second preview. Final quality and feature aggregation cover the acquired session. The simulator loads no models. The original inference gate rejects synthetic provenance independently.
+- In the 20-second 128 Hz synthetic checks, normal data yielded 7 valid and 2 rejected windows. High noise and two flat channels each yielded 0 valid and 9 rejected. Periodic drops removed 160 packets and split the input into spans too short for any window. A four-second interruption dropped 512 packets and yielded 2 valid and 4 rejected windows. A 120-second run at 512 Hz and 16 channels processed all 61,440 generated packets.
+- All 63 Python tests passed, including 11 virtual acquisition tests and the Astro Rescue browser-parity fixtures. The Edge monitor check verified the live waveform, features, flat-channel detection, disconnection and responsive layout at 1280×800 and 390×844. Astro Rescue passed all 26 standard checks plus the optional real-clock timing and full twelve-round native narration checks.
+- The monitor is local, uses the installed Phase 4 dependencies and keeps one synthetic acquisition in memory. Paced BALLADEER replay, deployment of Suha's website, physical recording and cross-device synchronization remain open. See the [launch instructions and integration contract](docs/architecture/VIRTUAL_EEG.md).
+
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
 - Local environment: .venv uses Python 3.12.10. Phase 4.2 dependencies are pinned in requirements/eeg.txt.
@@ -211,7 +220,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md) an
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Await authorization before Phase 6. Only necessary integration fixes are permitted for Astro Rescue. Any future integration requires separately approved consent handling and external clock validation. Cross-game use requires independently approved paired validation.
+Evaluate the verified BALLADEER behavioural features and quality-guided fusion on participant-separated folds. Astro Rescue remains frozen except for necessary integration fixes. Physical capture and cross-game use require separate validation and approval.
 
 ## 10. Development Log
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Virtual EEG Monitor · QRAFT-Net</title>
+  <link rel="stylesheet" href="/monitor.css">
+  <script type="module" src="/monitor.js"></script>
+</head>
+<body>
+  <header class="top"><span>QRAFT-NET</span><strong>SIMULATED EEG</strong></header>
+  <main>
+    <div class="title">
+      <h1>Virtual EEG monitor</h1>
+      <p id="connection" role="status">Connecting to monitor…</p>
+    </div>
+    <form id="controls">
+      <label>Sampling rate <select name="rate_hz"><option>128</option><option>256</option><option>500</option></select></label>
+      <label>Duration (seconds) <input name="duration_s" type="number" min="1" max="120" value="20" required></label>
+      <label>Seed <input name="seed" type="number" min="0" max="4294967295" value="42" required></label>
+      <label>Scenario <select name="scenario">
+        <option value="normal">Normal</option><option value="noise">High noise</option>
+        <option value="drops">Missing samples</option><option value="flat">Flat channels</option>
+        <option value="gap">Signal interruption</option>
+      </select></label>
+      <div class="actions">
+        <button type="button" id="connect" disabled>Connect</button>
+        <button type="submit" id="start" disabled>Start</button>
+        <button type="button" id="stop" disabled>Stop</button>
+        <button type="button" id="disconnect" disabled>Disconnect</button>
+      </div>
+      <p id="error" role="alert" hidden></p>
+    </form>
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="wave-title">
+        <div class="panel-title"><h2 id="wave-title">Waveforms</h2><span id="rate"></span></div>
+        <p class="muted" id="signal">Waiting for acquisition</p>
+        <canvas id="waveform" role="img" aria-label="Recent simulated EEG waveforms"></canvas>
+        <div class="scale"><span>Previous 2 seconds</span><span id="amplitude"></span></div>
+      </section>
+      <section class="panel" aria-labelledby="quality-title">
+        <div class="panel-title"><h2 id="quality-title">Signal quality</h2><span id="analysis-state"></span></div>
+        <dl class="metrics">
+          <div><dt>Valid windows</dt><dd id="valid">–</dd></div>
+          <div><dt>Rejected windows</dt><dd id="rejected">–</dd></div>
+          <div><dt>Usable samples</dt><dd id="coverage">–</dd></div>
+          <div><dt>Missing packets</dt><dd id="missing">–</dd></div>
+        </dl>
+        <ul id="reasons"></ul>
+        <p class="muted" id="features">Waiting for a usable analysis window.</p>
+        <p class="compatibility">Research model unavailable for synthetic input.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
