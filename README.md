@@ -14,6 +14,8 @@ The project is intended for screening support. Clinical diagnosis is outside its
 
 ## Development status
 
-EEG research inference is complete through Phase 4.6. Astro Rescue Phase 5.3.1 has four mission rules across twelve timed rounds for synthetic sessions, with unscored flight scenes and optional voice and audio assistance from NOVA. The fixed-rule form remains available for comparison. See the [game design and launch instructions](docs/architecture/GAME_DESIGN.md) and [project log](PROJECT_STATUS.md).
+Phase 5 is complete. The approved Astro Rescue design and mechanics are frozen. The demo includes four missions with twelve 20-second rounds, optional voice and audio assistance from NOVA, and a separate fixed-rule comparison mode. JSON exports preserve replayable scores and playthrough-scoped browser timing anchors for future integration. EEG research inference is complete through Phase 4.6.
 
-Phase 5.4 adds an offline browser extractor for Astro Rescue behavioural features. See the [feature definitions and launch instructions](docs/architecture/GAME_BEHAVIOUR_FEATURES.md).
+Astro Rescue has software verification with synthetic sessions. Clinical validity, numerical equivalence with BALLADEER and synchronization with external devices require separate validation.
+
+Use the [Astro Rescue handover](docs/architecture/ASTRO_RESCUE_HANDOVER.md) to launch the game and replay exports in the browser or Python. See the [project log](PROJECT_STATUS.md) for results and current limitations.

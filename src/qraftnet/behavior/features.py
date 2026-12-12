@@ -2,12 +2,14 @@
 from dataclasses import dataclass, field
 import math
 from statistics import mean, stdev
+from uuid import UUID
 
 FORMATS = {2: "astro-rescue-0.2", 3: "astro-rescue-0.3"}
 RULES = {"two-striped": (2, True), "one-plain": (1, False),
          "two-plain": (2, False), "one-striped": (1, True)}
 INTERRUPTIONS = {"hidden", "page_exit", "operator_stop", "layout_change"}
 SESSION_EVENTS = {"session_start", "session_end", "pause", "resume"}
+CAPTURE_MARKERS = SESSION_EVENTS | {"round_prepare", "round_start", "timeout", "interruption"}
 
 
 def _number(value):
@@ -241,12 +243,55 @@ def _round_features(round_):
                         "input_timestamp_count": round_.timestamp_count}}
 
 
+def _capture_session(data):
+    events = data["events"]
+    if "capture" not in data:
+        _required(not any("sessionId" in event or "stimulusId" in event for event in events),
+                  "Capture metadata is missing for identified events")
+        return {}
+    capture = data["capture"]
+    _required(isinstance(capture, dict), "Invalid session capture metadata")
+    session_id, clock = capture.get("sessionId"), capture.get("clock")
+    _required(isinstance(session_id, str), "Missing capture session ID")
+    identity = UUID(session_id)
+    anchors = capture.get("anchors")
+    _required(identity.version == 4 and str(identity) == session_id and isinstance(clock, dict)
+              and capture.get("version") == "astro-rescue-capture-1"
+              and capture.get("protocolVersion") == data["protocol"]["version"]
+              and clock.get("domain") == "browser-performance" and clock.get("unit") == "ms"
+              and _number(clock.get("originMs")) and clock["originMs"] >= 0
+              and isinstance(anchors, list), "Invalid session capture metadata")
+    markers = []
+    for event in events:
+        _required(event.get("sessionId") == session_id, "Event session ID does not match its capture")
+        if event["type"] == "toggle":
+            _required(event.get("stimulusId") == f"{event['roundId']}/{event['itemId']}",
+                      "Event stimulus ID does not match its round and cell")
+        else:
+            _required("stimulusId" not in event, "Unexpected stimulus ID on a boundary event")
+        if event["type"] in CAPTURE_MARKERS:
+            markers.append(event)
+    _required(len(markers) == len(anchors), "Incorrect capture timing-anchor count")
+    for event, anchor in zip(markers, anchors):
+        seq, stamp = event["seq"], event["tMs"]
+        _required(isinstance(anchor, dict)
+                  and anchor.get("anchorId") == f"{session_id}:{seq}"
+                  and type(anchor.get("eventSeq")) is int and anchor["eventSeq"] == seq
+                  and anchor.get("eventType") == event["type"] and "blockId" in anchor and "roundId" in anchor
+                  and anchor["blockId"] == event["blockId"] and anchor["roundId"] == event.get("roundId")
+                  and _number(anchor.get("tMs")) and anchor["tMs"] == stamp and _number(anchor.get("browserMs"))
+                  and abs(anchor["browserMs"] - (clock["originMs"] + stamp)) <= 1e-6,
+                  "Capture timing anchor does not match its gameplay event")
+    return {"session_id": session_id}
+
+
 def extract_behavior_features(data):
     """Recompute features from the manifest and raw events. Ignore cached browser results."""
     groups = _manifest(data)
     rounds = [r for group in groups.values() for r in group]
     status, pauses = _replay(data.get("events"), rounds)
     _required(data.get("status", status) == status, "Exported session status disagrees with replay")
+    identity = _capture_session(data)
     closed = [(start, end) for start, end in pauses if end is not None]
     missions = []
     for block_id, group in groups.items():
@@ -255,7 +300,7 @@ def extract_behavior_features(data):
                  else "not_started" if summary["not_started_rounds"] == len(group) else "incomplete")
         missions.append({"block_id": block_id, "rule_id": group[0].rule or "two-striped",
                          "status": state, **summary, "rounds": [_round_features(r) for r in group]})
-    return {"feature_schema": "astro-rescue-behavior-1", "source_schema": data["schemaVersion"],
+    return {"feature_schema": "astro-rescue-behavior-1", "source_schema": data["schemaVersion"], **identity,
             "purpose": data["purpose"], "protocol": data["protocol"]["version"],
             "session": {"status": status, "planned_missions": len(missions),
                         "completed_missions": sum(m["status"] == "completed" for m in missions),

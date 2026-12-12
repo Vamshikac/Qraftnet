@@ -1,5 +1,5 @@
 import { protocol as variedProtocol, fixedProtocol, rules, practice, makeBoard, makeRuleCheck } from "./protocol.js";
-import { createEventLog } from "./event-log.js";
+import { createSessionCapture } from "./session-capture.js";
 import { scoreSession } from "./scoring.js";
 import { createImmersion } from "./immersion.js";
 
@@ -12,21 +12,26 @@ const [home, mission, stage, phase, instruction, detail, grid, next, stop, downl
 ].map(get);
 
 const [route, rounds, pause, destination] = ["route", "rounds", "pause", "destination"].map(get);
-let log = createEventLog();
+let log = createSessionCapture(protocol.version);
 let presentationEvents = [];
 let active, finishTimer, ticker;
 let blockIndex = 0;
 let roundIndex = 0;
 let lastCheckedRule;
+let sceneVersion = 0;
+let completedRounds = 0;
+let ended = false;
+const plannedRounds = protocol.blocks.reduce((sum, planet) => sum + planet.rounds.length, 0);
 const block = () => protocol.blocks[blockIndex];
 const round = () => block().rounds[roundIndex];
 const missionRule = () => rules[block().ruleId ?? "two-striped"];
 const immersion = createImmersion(document, window, (type, details) => {
-  presentationEvents.push({ type, ...details, tMs: log.now() });
+  presentationEvents.push({ type, ...details, sessionId: log.sessionId, tMs: log.now() });
 });
 const welcome = "Hi, explorer! I’m NOVA. Ready to help the aliens on Planet Lumen?";
 
 function screen(label, title, text, note, mode = "", presentation = {}) {
+  sceneVersion++;
   immersion.show({ text: `${text} ${note}`.trim(), ...presentation,
     location: mode === "live" ? "scored" : "mission", blockId: block().id, roundId: round().id });
   mission.dataset.mode = mode;
@@ -48,9 +53,19 @@ function screen(label, title, text, note, mode = "", presentation = {}) {
   stage.focus({ preventScroll: true });
 }
 
-function action(label, handler) {
+function sceneAction(control, handler, once = true) {
+  const version = sceneVersion;
+  const run = () => {
+    if (version !== sceneVersion || control.hidden || control.onclick !== run) return;
+    if (once) control.onclick = null;
+    handler();
+  };
+  control.onclick = run;
+}
+
+function action(label, handler, once = true) {
   next.textContent = label;
-  next.onclick = handler;
+  sceneAction(next, handler, once);
   next.hidden = false;
 }
 
@@ -73,6 +88,8 @@ function draw(items, columns, onPick) {
 }
 
 function showTutorial() {
+  completedRounds = 0;
+  ended = false;
   blockIndex = 0;
   roundIndex = 0;
   lastCheckedRule = null;
@@ -112,12 +129,12 @@ function showPractice() {
       log.record("session_start", null);
       showRoute();
     });
-  });
+  }, false);
 }
 
 function offerStop() {
   stop.hidden = false;
-  stop.onclick = () => active ? finish("interruption", "operator_stop") : endSession("incomplete", "operator_stop");
+  sceneAction(stop, () => active ? finish(active, "interruption", "operator_stop") : endSession("incomplete", "operator_stop"));
 }
 
 function showRoute() {
@@ -144,7 +161,7 @@ function showRoute() {
     label.className = "planet-state";
     label.textContent = state;
     choice.append(marker, title, label);
-    if (index === blockIndex) choice.onclick = showBriefing;
+    if (index === blockIndex) sceneAction(choice, showBriefing);
     route.append(choice);
   });
   offerStop();
@@ -179,7 +196,7 @@ function showRuleCheck() {
 function startBlock() {
   const config = round();
   const board = makeBoard(config);
-  active = { config, blockId: block().id, start: null };
+  active = { config, planet: block(), blockId: block().id, blockIndex, roundIndex, start: null };
   const current = active;
   screen(`Round ${roundIndex + 1} of ${block().rounds.length} · Mission ${blockIndex + 1} of ${protocol.blocks.length}`,
     block().name, missionRule().text, "", "live");
@@ -191,7 +208,7 @@ function startBlock() {
   draw(board, config.columns, (item, button, event) => {
     if (active !== current || active.start === null) return;
     const captured = log.now();
-    if (captured >= active.start + config.durationMs) return finish("timeout", null, captured);
+    if (captured >= current.start + config.durationMs) return finish(current, "timeout", null, captured);
     recordRound("toggle", { itemId: item.id, input: event.detail === 0 ? "keyboard_or_assistive" : "pointer",
       inputTMs: log.relativeTime(event.timeStamp) }, captured);
     button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
@@ -199,21 +216,22 @@ function startBlock() {
   for (const button of grid.children) button.disabled = true;
   requestAnimationFrame(frameTs => {
     if (active !== current) return;
-    if (document.hidden) return finish("interruption", "hidden");
-    if (!boardFits()) return finish("interruption", "layout_change");
+    if (document.hidden) return finish(current, "interruption", "hidden");
+    if (!boardFits()) return finish(current, "interruption", "layout_change");
     delete grid.dataset.pending;
     active.start = recordRound("round_start", { frameTMs: log.relativeTime(frameTs) }).tMs;
     for (const button of grid.children) button.disabled = false;
     const updateTimer = () => {
-      const remaining = active.start + config.durationMs - log.now();
-      if (remaining <= 0) return finish("timeout");
+      if (active !== current) return;
+      const remaining = current.start + config.durationMs - log.now();
+      if (remaining <= 0) return finish(current, "timeout");
       timer.textContent = `${Math.ceil(remaining / 1000)}s`;
     };
     const scheduleTimeout = () => {
       if (active !== current) return;
-      const remaining = active.start + config.durationMs - log.now();
+      const remaining = current.start + config.durationMs - log.now();
       if (remaining > 0) finishTimer = setTimeout(scheduleTimeout, remaining);
-      else finish("timeout");
+      else finish(current, "timeout");
     };
     finishTimer = setTimeout(scheduleTimeout, config.durationMs);
     ticker = setInterval(updateTimer, 50);
@@ -225,28 +243,34 @@ function recordRound(type, details = {}, observed = log.now()) {
   return log.record(type, active.blockId, { ...details, roundId, ...(ruleId ? { ruleId } : {}) }, observed);
 }
 
-function finish(type, reason = null, observed = log.now()) {
-  if (!active) return;
+function finish(current, type, reason = null, observed = log.now()) {
+  if (active !== current) return;
   clearTimeout(finishTimer);
   clearInterval(ticker);
   recordRound(type, reason ? { reason } : {}, observed);
   active = null;
   delete grid.dataset.pending;
   if (type === "interruption") return endSession("incomplete", reason);
-  const completedPlanet = roundIndex + 1 === block().rounds.length;
-  if (completedPlanet && blockIndex + 1 === protocol.blocks.length) return endSession("completed");
+  completedRounds++;
+  const { planet } = current;
+  const number = current.roundIndex + 1;
+  const completedPlanet = number === planet.rounds.length;
+  const announcement = `${planet.name}. Round ${number} of ${planet.rounds.length} complete.`;
+  if (completedPlanet && current.blockIndex + 1 === protocol.blocks.length) {
+    return endSession(completedRounds === plannedRounds ? "completed" : "incomplete", null, announcement);
+  }
   screen("Rescue progress", completedPlanet ? "Mission complete" : "Round complete",
     completedPlanet ? `${block().name} rescue complete.` : `Round ${roundIndex + 1} of ${block().rounds.length} complete.`,
     "Continue when you’re ready.", "progress", { effect: "rescue", mood: "happy",
       progress: (roundIndex + 1) / block().rounds.length,
-      text: completedPlanet ? "Mission complete! You can take a break before we fly to the next planet."
-        : "Round complete! Take a short break or continue when you’re ready." });
+      text: `${announcement} ${completedPlanet ? "Mission complete. You can rest before our next flight."
+        : "Take a short break or continue when you’re ready."}` });
   const advance = () => {
     if (!completedPlanet) {
-      roundIndex++;
+      roundIndex = number;
       startBlock();
     } else {
-      blockIndex++;
+      blockIndex = current.blockIndex + 1;
       roundIndex = 0;
       showRoute();
     }
@@ -255,7 +279,7 @@ function finish(type, reason = null, observed = log.now()) {
   action(nextLabel, advance);
   offerStop();
   pause.hidden = false;
-  pause.onclick = () => {
+  sceneAction(pause, () => {
     log.record("pause", null);
     screen("Rescue progress", "Rest in orbit", "Take your time.", "", "",
       { text: "Rest your eyes for a moment. Continue when you’re ready." });
@@ -264,20 +288,23 @@ function finish(type, reason = null, observed = log.now()) {
       advance();
     });
     offerStop();
-  };
+  });
 }
 
-function endSession(status, reason = null) {
+function endSession(status, reason = null, announcement = "") {
+  if (ended) return;
+  ended = true;
   log.record("session_end", null, { status, reason });
   const report = scoreSession(protocol, log.snapshot());
-  screen("Mission debrief", status === "completed" ? "Rescue complete" : "Rescue ended early",
-    status === "completed" ? "Your rescue team is back in orbit." : "Your completed rounds are included below.",
+  const complete = report.status === "completed" && report.completedRounds === plannedRounds;
+  screen("Mission debrief", complete ? "Rescue complete" : "Rescue ended early",
+    complete ? "Your rescue team is back in orbit." : "Your completed rounds are included below.",
     reason === "layout_change" ? "Keep the full grid visible in a larger window during timed rounds." : "", "results",
-    status === "completed" ? { effect: "celebration", mood: "happy", progress: 1,
-      text: "All rounds complete! Our rescue ship is back in orbit. Thanks for exploring with me." } : {});
+    complete ? { effect: "celebration", mood: "happy", progress: 1,
+      text: `${announcement} All rounds complete! Our rescue ship is back in orbit. Thanks for exploring with me.` } : {});
   summary.hidden = false;
   for (const [label, value] of [
-    ["Session", status === "completed" ? "Complete" : "Incomplete"],
+    ["Session", complete ? "Complete" : "Incomplete"],
     ["Completed missions", `${report.completedMissions} / ${report.plannedMissions}`],
     ["Completed rounds", `${report.completedRounds} / ${report.plannedRounds}`],
     ["Correct picks", report.completedRounds ? report.hits : "—"],
@@ -295,7 +322,7 @@ function endSession(status, reason = null) {
   }
   rounds.hidden = false;
   report.blocks.forEach((mission, index) => {
-    const title = document.createElement("h3");
+    const title = document.createElement("summary");
     title.textContent = protocol.blocks[index].name;
     const list = document.createElement("ul");
     mission.rounds.forEach((round, index) => {
@@ -306,12 +333,13 @@ function endSession(status, reason = null) {
         : status.replace("_", " ")}`;
       list.append(item);
     });
-    const card = document.createElement("section");
+    const card = document.createElement("details");
     card.className = "result-card";
     card.append(title, list);
     rounds.append(card);
   });
   download.hidden = false;
+  restart.textContent = complete ? "Return to orbit" : "Start over";
   restart.hidden = false;
 }
 
@@ -322,7 +350,7 @@ restart.onclick = () => {
   mission.hidden = true;
   home.hidden = false;
   immersion.show({ location: "home", text: welcome });
-  log = createEventLog();
+  log = createSessionCapture(protocol.version);
   presentationEvents = [];
   get("launch").focus();
 };
@@ -330,14 +358,14 @@ download.onclick = () => {
   const events = log.snapshot();
   const report = scoreSession(protocol, events);
   const payload = { schemaVersion: protocol === fixedProtocol ? 2 : 3, purpose: "synthetic_demo", protocol,
-    status: report.status, events, report, presentationEvents: presentationEvents.slice() };
+    status: report.status, capture: log.capture(), events, report, presentationEvents: presentationEvents.slice() };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
   const link = Object.assign(document.createElement("a"), { href: url, download: "astro-rescue-demo.json" });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 function interrupt(reason) {
-  if (active) finish("interruption", reason);
+  if (active) finish(active, "interruption", reason);
 }
 function boardFits() {
   const bounds = grid.getBoundingClientRect();

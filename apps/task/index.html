@@ -40,8 +40,13 @@
       </div>
       <div class="board-panel" id="board-panel">
         <div id="scene" class="flight-scene" aria-hidden="true" hidden>
-          <div class="flight-stars"></div><div class="flight-planet"></div>
-          <div class="flight-ship"><i></i></div><div class="flight-passenger"></div>
+          <div class="flight-stars"></div><div class="flight-planet"><i></i></div>
+          <div class="flight-terrain"></div>
+          <div class="flight-beam"></div>
+          <div class="flight-passenger"><span class="alien mint shape-jelly antenna-1">
+            <i class="antenna"></i><i class="body"><i class="eyes"></i><i class="belly"></i></i>
+          </span></div>
+          <div class="flight-ship"><i></i></div>
           <div class="flight-sparkles">✦　✧　✦</div>
           <div class="flight-progress"><i></i></div>
         </div>
@@ -55,22 +60,27 @@
     </section>
     <template id="nova-template">
       <aside id="nova" class="nova" aria-label="NOVA mission assistance">
-        <div class="nova-robot" aria-hidden="true">
-          <span class="nova-antenna"></span><span class="nova-head"><span class="nova-face">
-            <i></i><i></i><b></b>
-          </span></span><span class="nova-thruster"></span>
+        <div class="nova-bubble">
+          <p id="nova-dialogue" role="status"></p>
+          <p id="nova-status" class="nova-status" role="status" hidden></p>
+          <button id="nova-skip" hidden>Skip animation</button>
         </div>
-        <div class="nova-bubble"><strong>NOVA</strong><p id="nova-dialogue" role="status"></p></div>
-        <div class="nova-toolbar" role="group" aria-label="Voice, sound and motion settings">
+        <button type="button" id="nova-toggle" aria-label="NOVA settings" aria-expanded="false" aria-controls="nova-settings">
+          <span class="nova-robot" aria-hidden="true">
+            <span class="nova-antenna"></span><span class="nova-head"><span class="nova-face">
+              <i></i><i></i><b></b>
+            </span></span><span class="nova-thruster"></span>
+          </span>
+          <span class="nova-toggle-label">Settings</span>
+        </button>
+        <div id="nova-settings" class="nova-toolbar" role="group" aria-label="Voice, sound and motion settings" hidden>
           <div class="nova-controls">
             <button id="nova-voice" aria-pressed="false">Voice</button>
             <button id="nova-replay">Replay voice</button>
             <button id="nova-sound" aria-pressed="false">Sound &amp; music</button>
             <button id="nova-mute" aria-pressed="false">Mute</button>
             <button id="nova-motion" aria-pressed="false">Reduced motion</button>
-            <button id="nova-skip" hidden>Skip animation</button>
           </div>
-          <p id="nova-status" class="nova-status" role="status" hidden></p>
         </div>
       </aside>
     </template>

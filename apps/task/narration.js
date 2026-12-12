@@ -6,7 +6,7 @@ const START_LIMIT_MS = 4500;
 export function createNarration(win, { onSpeaking, onStatus }) {
   const synth = win.speechSynthesis;
   const available = Boolean(synth && win.SpeechSynthesisUtterance);
-  let pending, current, timer, readyAt = 0;
+  let pending, current, timer, preferredVoice, readyAt = 0;
   const now = () => win.performance.now();
 
   function clear() {
@@ -31,7 +31,8 @@ export function createNarration(win, { onSpeaking, onStatus }) {
   function voicesForRequest() {
     const english = synth.getVoices().filter(voice => /^en(?:-|$)/i.test(voice.lang));
     const local = english.filter(voice => voice.localService);
-    const rank = voice => Number(/natural|neural|enhanced/i.test(voice.name)) * 2 + Number(voice.default);
+    const rank = voice => Number(voice.voiceURI === preferredVoice && Boolean(preferredVoice)) * 4
+      + Number(/natural|neural|enhanced/i.test(voice.name)) * 2 + Number(voice.default);
     local.sort((a, b) => rank(b) - rank(a));
     // Online voices can be listed even when their provider cannot serve audio.
     if (local.length) return [...local.slice(0, 2), null];
@@ -68,24 +69,24 @@ export function createNarration(win, { onSpeaking, onStatus }) {
     utterance.lang = candidate?.lang ?? "en";
     utterance.rate = .92;
     current = utterance;
-    let started = false;
+    let progressed = false;
     function complete(error) {
       if (current !== utterance) return;
       current = null;
       clear();
       onSpeaking(false);
-      if (error && !started) {
+      if (error && !progressed) {
         request.waitSince = now();
         readyAt = now() + CANCEL_SETTLE_MS;
         fail(request, error);
       } else {
         pending = null;
+        if (!error && candidate?.localService) preferredVoice = candidate.voiceURI;
         if (error) onStatus("Voice stopped early. You can replay this message.");
       }
     }
-    utterance.onstart = () => {
+    function trackProgress() {
       if (current !== utterance) return;
-      started = true;
       clear();
       onSpeaking(true);
       timer = win.setTimeout(() => {
@@ -93,6 +94,12 @@ export function createNarration(win, { onSpeaking, onStatus }) {
         stop();
         onStatus("Voice took too long to finish. You can replay this message.");
       }, Math.max(15000, request.text.length * 160));
+    }
+    utterance.onstart = trackProgress;
+    utterance.onboundary = () => {
+      if (current !== utterance || progressed) return;
+      progressed = true;
+      trackProgress();
     };
     utterance.onend = () => complete();
     utterance.onerror = event => complete(event?.error ?? "synthesis-failed");

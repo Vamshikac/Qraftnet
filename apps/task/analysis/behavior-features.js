@@ -1,5 +1,6 @@
 import { rules } from "../protocol.js";
 import { scoreSession } from "../scoring.js";
+import { validateSessionCapture } from "../session-capture.js";
 
 const FORMATS = { 2: "astro-rescue-0.2", 3: "astro-rescue-0.3" };
 const ROUND_EVENTS = new Set(["round_prepare", "round_start", "toggle", "timeout", "interruption"]);
@@ -115,6 +116,7 @@ function roundFeatures(round) {
 
 export function extractBehaviorFeatures(data) {
   validateExport(data);
+  const sessionId = validateSessionCapture(data);
   // Derived browser summaries and presentation events are deliberately excluded.
   const replay = scoreSession(data.protocol, data.events);
   if (data.status !== undefined && data.status !== replay.status) {
@@ -124,6 +126,7 @@ export function extractBehaviorFeatures(data) {
   return {
     feature_schema: "astro-rescue-behavior-1",
     source_schema: data.schemaVersion,
+    ...(sessionId ? { session_id: sessionId } : {}),
     purpose: data.purpose,
     protocol: data.protocol.version,
     session: {

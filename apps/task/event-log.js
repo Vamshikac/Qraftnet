@@ -4,6 +4,7 @@ export function createEventLog(clock = () => performance.now()) {
   const now = () => clock() - origin;
   return {
     now,
+    originMs: origin,
     relativeTime: timestamp => Number.isFinite(timestamp) && timestamp >= origin ? timestamp - origin : null,
     record(type, blockId, details = {}, tMs = now()) {
       if (!Number.isFinite(tMs) || tMs < (events.at(-1)?.tMs ?? 0)) {

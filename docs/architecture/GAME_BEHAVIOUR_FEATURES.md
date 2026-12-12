@@ -12,7 +12,7 @@ From the repository root:
 
 Save a demo log from the game's debrief, then open [Behavioural features](http://127.0.0.1:8000/analysis/). Select the log and choose **Download features**. The file stays in the browser and is processed without a network upload, browser storage or external dependencies. Keep the exported features and original logs outside Git.
 
-The reusable browser module and independent Python extractor both accept the fixed-rule schema 2 (`astro-rescue-0.2`) and varied-mission schema 3 (`astro-rescue-0.3`). The Python extractor uses only the standard library and regenerates target positions from the saved seeds. The legacy single-block schema 1 and historical BALLADEER CSVs require separate adapters. Both implementations check the manifest, stored rule definitions, event scope and ordering, progression, deadlines and item IDs. A supplied session status must match replay.
+The reusable browser module and independent Python extractor both accept the fixed-rule schema 2 (`astro-rescue-0.2`) and varied-mission schema 3 (`astro-rescue-0.3`). The Python extractor uses only the standard library and regenerates target positions from the saved seeds. The legacy single-block schema 1 and historical BALLADEER CSVs require separate adapters. Both implementations check the manifest, stored rule definitions, event scope and ordering, progression, deadlines and item IDs. A supplied session status must match replay. When Phase 5.6 capture metadata is present, both extractors validate it and carry through the playthrough UUID as `session_id`. [Capture contract](GAME_EVENT_SCHEMA.md)
 
 ```powershell
 & .\.venv\Scripts\python.exe -B scripts/extract_astro_rescue_features.py <demo-json-path>

@@ -1,6 +1,7 @@
 import { makeBoard, makeRuleCheck, practice, protocol, fixedProtocol, rules } from "../apps/task/protocol.js";
 import { scoreBlock, scoreSession } from "../apps/task/scoring.js";
 import { createEventLog } from "../apps/task/event-log.js";
+import { createSessionCapture } from "../apps/task/session-capture.js";
 import { extractBehaviorFeatures } from "../apps/task/analysis/behavior-features.js";
 
 const results = document.querySelector("#results");
@@ -198,6 +199,7 @@ await test("playable flow from tutorial to interruption and restart", async () =
   const exported = await downloadReport(frame);
   equal(exported.events.map(event => event.type),
     ["session_start", "round_prepare", "round_start", "toggle", "toggle", "interruption", "session_end"]);
+  captureParity("interrupted-live-browser-session", exported);
   equal(exported.status, "incomplete");
   equal(exported.schemaVersion, 3);
   const result = exported.report.blocks[0].rounds[0].score;
@@ -247,14 +249,19 @@ await test("complete twelve-round session, optional pause and export aggregation
   const win = frame.contentWindow;
   const get = id => frame.contentDocument.getElementById(id);
   const advance = mockClock(win);
+  const liveMarkers = [];
+  win.addEventListener("astro-rescue:anchor", event => liveMarkers.push(event.detail));
   completePractice(get);
   for (const [planetIndex, planet] of protocol.blocks.entries()) {
     openBriefing(get, planetIndex);
+    equal(get("scene").dataset.planet, planet.id);
+    equal(win.getComputedStyle(get("scene").querySelector(".flight-ship")).animationName, "approach-planet");
     completeRuleCheck(get, planetIndex);
     get("next").click();
     for (const [index, config] of planet.rounds.entries()) {
       await waitFor(win, () => get("board").childElementCount === 24 && !get("board").children[0].disabled);
       equal(get("timer").textContent, "20s");
+      equal([get("scene").hidden, get("nova").hidden], [true, true]);
       equal(get("instruction").textContent, rules[config.ruleId].text);
       const board = makeBoard(config);
       get("board").children[board.findIndex(item => item.target)].click();
@@ -263,12 +270,21 @@ await test("complete twelve-round session, optional pause and export aggregation
       get("board").children[board.findIndex(item => !item.target)].click();
       advance(19025);
       await waitFor(win, () => ["Round complete", "Mission complete", "Rescue complete"].includes(get("stage").textContent));
+      const final = planetIndex === 3 && index === 2;
+      const cue = get("nova-dialogue").textContent;
+      equal(cue.startsWith(`${planet.name}. Round ${index + 1} of 3 complete.`), true);
+      equal(cue.includes("back in orbit"), final);
+      equal(get("scene").dataset.scene, final ? "celebration" : "rescue");
       if (planetIndex === 0 && index === 0) {
         get("pause").click();
         equal(get("stage").textContent, "Rest in orbit");
         advance(3500);
       }
-      if (get("stage").textContent !== "Rescue complete") get("next").click();
+      if (!final) {
+        const stale = get("next").onclick;
+        get("next").click();
+        stale();
+      }
     }
   }
   const exported = await downloadReport(frame);
@@ -276,6 +292,15 @@ await test("complete twelve-round session, optional pause and export aggregation
   equal(scoreSession(exported.protocol, exported.events), report);
   const extracted = extractBehaviorFeatures(exported);
   captureParity("full-varied-browser-session", exported);
+  equal(extracted.session_id, exported.capture.sessionId);
+  equal(exported.capture.protocolVersion, exported.protocol.version);
+  equal(exported.capture.anchors.length, 40);
+  equal(liveMarkers, exported.capture.anchors.map(anchor => ({
+    ...anchor, sessionId: exported.capture.sessionId, protocolVersion: exported.protocol.version,
+  })));
+  equal(exported.events.every(event => event.sessionId === exported.capture.sessionId &&
+    (event.type !== "toggle" || event.stimulusId === `${event.roundId}/${event.itemId}`)), true);
+  for (const field of ["originMs", "unit", "domain"]) equal(Object.hasOwn(exported.capture.clock, field), true);
   equal([extracted.session.completed_rounds, extracted.session.scored_ms, extracted.session.metrics.hits,
     extracted.session.metrics.omissions, extracted.session.metrics.commissions, extracted.session.metrics.interaction_rate],
     [12, 240000, 12, 60, 12, 6]);
@@ -287,6 +312,10 @@ await test("complete twelve-round session, optional pause and export aggregation
   equal(report.pauses.length, 1);
   equal(report.selectionTiming.count, 12);
   equal(get("rounds").querySelectorAll("li").length, 12);
+  const sections = [...get("rounds").querySelectorAll("details")];
+  equal(sections.map(section => section.open), [false, false, false, false]);
+  sections[3].querySelector("summary").click();
+  equal(sections.map(section => section.open), [false, false, false, true]);
   const transitions = exported.presentationEvents;
   const starts = transitions.filter(event => event.type === "transition_start");
   equal(starts.filter(event => event.scene === "rescue").length, 11);
@@ -300,6 +329,15 @@ await test("complete twelve-round session, optional pause and export aggregation
   equal(loggedRounds.every(event => event.ruleId === protocol.blocks.find(block => block.id === event.blockId).ruleId), true);
   const tampered = exported.events.map(event => event.type === "toggle" ? { ...event, ruleId: "wrong" } : event);
   rejects(() => scoreSession(exported.protocol, tampered));
+  const unended = exported.events.slice(0, exported.events.findIndex(event => event.type === "round_start") + 1);
+  const incomplete = { ...exported, status: "incomplete", events: unended,
+    capture: { ...exported.capture, anchors: exported.capture.anchors.filter(anchor => anchor.eventSeq <= unended.length) } };
+  captureParity("truncated-varied-browser-session", incomplete);
+  equal(extractBehaviorFeatures(incomplete).session.incomplete_rounds, 1);
+  rejects(() => extractBehaviorFeatures({ ...exported, capture: undefined }));
+  const [anchor, ...remaining] = exported.capture.anchors;
+  rejects(() => extractBehaviorFeatures({ ...exported, capture: { ...exported.capture,
+    anchors: [{ ...anchor, browserMs: anchor.browserMs + 1 }, ...remaining] } }));
 });
 
 await test("long preparation, late deadline input and visibility interruption", async () => {
@@ -338,28 +376,48 @@ await test("desktop, tablet and mobile align without horizontal overflow", async
     const doc = frame.contentDocument;
     const get = id => doc.getElementById(id);
     mockClock(frame.contentWindow);
-    const fits = () => equal(doc.documentElement.scrollWidth <= width, true);
+    const fits = () => {
+      const size = doc.documentElement.scrollWidth;
+      if (size > width) throw new Error(`${width}×${height} ${get("stage").textContent}: page width ${size}`);
+    };
     fits();
-    const wideAssistant = () => {
-      const robot = get("nova").querySelector(".nova-robot").getBoundingClientRect();
+    const compactAssistant = () => {
+      const nova = get("nova").getBoundingClientRect();
+      const toggle = get("nova-toggle");
+      const robot = toggle.getBoundingClientRect();
       const text = get("nova-dialogue").getBoundingClientRect();
       const toolbar = get("nova").querySelector(".nova-toolbar").getBoundingClientRect();
-      equal(robot.right < text.left && toolbar.top >= text.bottom, true);
+      equal([toggle.getAttribute("aria-expanded"), toolbar.height], ["false", 0]);
+      if (text.right >= robot.left || nova.width > 432 || robot.right > width) {
+        throw new Error(`${width}×${height} ${get("stage").textContent}: subtitle and icon placement ${[text.right, robot.left, nova.width, robot.right]}`);
+      }
+      toggle.click();
+      equal(toggle.getAttribute("aria-expanded"), "true");
+      fits();
+      const opened = get("nova").querySelector(".nova-toolbar").getBoundingClientRect();
+      const currentSubtitle = get("nova-dialogue").getBoundingClientRect();
+      if (opened.top < currentSubtitle.bottom || opened.right > width || opened.height <= 0) {
+        throw new Error(`${width}×${height} ${get("stage").textContent}: settings placement ${[opened.top, currentSubtitle.bottom, opened.right, opened.height]}`);
+      }
+      get("nova-voice").focus();
+      get("nova-voice").dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      equal([get("nova-settings").hidden, toggle.getAttribute("aria-expanded"), doc.activeElement.id], [true, "false", toggle.id]);
     };
-    wideAssistant();
+    compactAssistant();
     completePractice(get);
     fits();
-    wideAssistant();
+    compactAssistant();
     openBriefing(get, 0);
     completeRuleCheck(get, 0);
     get("next").click();
     await waitFor(frame.contentWindow, () => get("board").childElementCount === 24 && !get("board").children[0].disabled);
     fits();
     equal(get("board").getBoundingClientRect().bottom <= height, true);
+    equal(get("nova").hidden, true);
     get("stop").click();
     fits();
     equal(get("rounds").querySelectorAll(".result-card").length, 4);
-    wideAssistant();
+    compactAssistant();
   }
 });
 
@@ -394,27 +452,58 @@ await test("each planet independently scores its exact antenna and belly combina
   });
 });
 
-await test("fixed-rule comparison stays playable and replayable", async () => {
+await test("fixed-rule comparison completes all twelve rounds and replays its export", async () => {
   const frame = await loadGame(1000, 700, "?mode=fixed");
   const win = frame.contentWindow;
   const get = id => frame.contentDocument.getElementById(id);
-  mockClock(win);
+  const advance = mockClock(win);
   completePractice(get);
-  openBriefing(get, 0, fixedProtocol);
-  get("next").click();
-  get("board").children[makeRuleCheck("two-striped", fixedProtocol.blocks[0].rounds[0].seed)
-    .findIndex(item => item.target)].click();
-  get("next").click();
-  await waitFor(win, () => get("board").childElementCount === 24 && !get("board").children[0].disabled);
-  get("stop").click();
+  for (const [index, planet] of fixedProtocol.blocks.entries()) {
+    openBriefing(get, index, fixedProtocol);
+    if (index === 0) {
+      get("next").click();
+      get("board").children[makeRuleCheck("two-striped", planet.rounds[0].seed)
+        .findIndex(item => item.target)].click();
+    }
+    get("next").click();
+    for (const config of planet.rounds) {
+      await waitFor(win, () => get("board").childElementCount === 24 && !get("board").children[0].disabled);
+      equal(get("instruction").textContent, rules["two-striped"].text);
+      const board = makeBoard(config);
+      board.forEach((item, i) => { if (item.target) get("board").children[i].click(); });
+      get("board").children[board.findIndex(item => !item.target)].click();
+      advance(config.durationMs + 25);
+      await waitFor(win, () => ["Round complete", "Mission complete", "Rescue complete"].includes(get("stage").textContent));
+      if (get("stage").textContent !== "Rescue complete") get("next").click();
+    }
+  }
   const exported = await downloadReport(frame);
   equal([exported.schemaVersion, exported.protocol.version], [2, "astro-rescue-0.2"]);
   equal(scoreSession(exported.protocol, exported.events), exported.report);
+  captureParity("full-fixed-browser-session", exported);
+  const { session } = extractBehaviorFeatures(exported);
+  equal([session.completed_rounds, session.scored_ms, session.metrics.hits, session.metrics.omissions,
+    session.metrics.commissions, session.metrics.interaction_rate], [12, 240000, 72, 0, 12, 21]);
   equal(fixedProtocol.blocks.flatMap(block => block.rounds).every(config => {
     const board = makeBoard(config);
     return board.filter(item => item.target).length === 6 && board.every(item =>
       item.target === (item.antennae === 2 && item.striped) && !item.shape);
   }), true);
+});
+
+await test("playthrough identifiers and clock origins are isolated across captures", () => {
+  let tick = 110;
+  const bus = new EventTarget();
+  const browser = { performance: { now: () => tick }, crypto, CustomEvent,
+    queueMicrotask: callback => callback(), dispatchEvent: event => bus.dispatchEvent(event) };
+  const first = createSessionCapture(protocol.version, browser);
+  tick = 121;
+  const started = first.record("session_start", null);
+  equal(started.tMs, 11);
+  equal(first.capture().anchors[0].browserMs, 121);
+  const second = createSessionCapture(protocol.version, browser);
+  equal(first.sessionId === second.sessionId, false);
+  equal([second.capture().clock.originMs, second.snapshot().length], [121, 0]);
 });
 
 async function loadImmersion() {
@@ -513,6 +602,14 @@ await test("speech queue drains, recovers from a missing start and drops stale c
   calls[2].onend();
   voice.announce("Round three");
   equal(calls[3].text, "Round three");
+  calls[3].onstart();
+  calls[3].onerror({ error: "interrupted" });
+  tick(75);
+  equal([calls[4].text, calls[4].voice], ["Round three", undefined]);
+  calls[3].onend();  // Stale provider completion cannot end the fallback.
+  calls[4].onstart();
+  calls[4].onboundary();
+  calls[4].onend();
   equal(statuses.at(-1), "");
   voice.stop();
 });
@@ -736,12 +833,21 @@ if (new URLSearchParams(location.search).has("voice-native")) {
     const advance = real ? null : mockClock(win);
     const synth = win.speechSynthesis;
     const trace = [];
+    const speechDuringGrid = [];
+    const markScored = (name, text) => {
+      if (get("board").children.length && !get("board").hasAttribute("data-pending") &&
+          win.document.documentElement.hasAttribute("data-scored")) speechDuringGrid.push({ name, text });
+    };
     const originalSpeak = synth.speak.bind(synth);
     synth.speak = utterance => {
       const entry = { text: utterance.text, voice: utterance.voice?.name, local: utterance.voice?.localService, events: [] };
       trace.push(entry);
+      markScored("request", utterance.text);
       for (const name of ["start", "boundary", "end", "error"]) {
-        utterance.addEventListener(name, event => entry.events.push(event.error ?? name));
+        utterance.addEventListener(name, event => {
+          entry.events.push(event.error ?? name);
+          if (name === "start" || name === "boundary") markScored(name, utterance.text);
+        });
       }
       originalSpeak(utterance);
     };
@@ -759,7 +865,7 @@ if (new URLSearchParams(location.search).has("voice-native")) {
     const spoken = [];
     async function hear(label, match) {
       try {
-        await waitFor(win, () => trace.some(entry => match.test(entry.text) && entry.events.includes("boundary")), 9000);
+        await waitFor(win, () => trace.some(entry => match.test(entry.text) && entry.events.includes("boundary")), 15000);
       } catch {
         throw new Error(`${label} had no native word boundary. ${JSON.stringify(trace.slice(-4))}`);
       }
@@ -790,15 +896,18 @@ if (new URLSearchParams(location.search).has("voice-native")) {
         equal(trace.length, traceBefore);
         if (advance) advance(config.durationMs + 30);
         await waitFor(win, () => ["Round complete", "Mission complete", "Rescue complete"].includes(get("stage").textContent), 25000);
-        const announcement = get("nova-dialogue").textContent;
-        const completed = trace.length;
+        const expectedLead = `${planet.name}. Round ${index + 1} of 3 complete.`;
+        const final = planetIndex === 3 && index === 2;
+        equal(get("nova-dialogue").textContent.startsWith(expectedLead), true);
+        equal(get("nova-dialogue").textContent.includes("back in orbit"), final);
         try {
           await waitFor(win, () => trace.slice(traceBefore).some(entry =>
-            entry.text === announcement && entry.events.includes("boundary")), 9000);
+            entry.text.startsWith(expectedLead) && entry.events.includes("boundary")), 15000);
         } catch {
           throw new Error(`${planet.name} round ${index + 1} had no native word boundary. ${JSON.stringify(trace.slice(traceBefore))}`);
         }
-        equal(trace.length >= completed, true);
+        equal(trace.slice(traceBefore).every(entry => entry.text.startsWith(expectedLead)), true);
+        equal(trace.some(entry => entry.text.includes("back in orbit")), final);
         spoken.push(`${planet.name} round ${index + 1}`);
         if (planetIndex === 0 && index === 1) {
           get("pause").click();
@@ -814,7 +923,9 @@ if (new URLSearchParams(location.search).has("voice-native")) {
     await waitFor(win, () => trace.length > prior && trace.at(-1).events.includes("end"), 12000);
     const { report } = await downloadReport(frame);
     equal([report.completedMissions, report.completedRounds, report.scoredMs], [4, 12, 240000]);
+    equal(speechDuringGrid, []);
     results.textContent += `NATIVE ${JSON.stringify({ spoken, replay: true, voices: [...new Set(trace.map(item => item.voice))],
+      attempts: trace.length, speechDuringGrid: speechDuringGrid.length,
       errors: trace.flatMap(item => item.events.filter(event => !["start", "boundary", "end", "interrupted", "canceled"].includes(event))),
       realClock: real })}\n`;
   });

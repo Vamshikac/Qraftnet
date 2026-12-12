@@ -76,7 +76,10 @@ class BehaviorFeaturesTests(unittest.TestCase):
     def test_browser_parity(self):
         path = Path(os.environ["ASTRO_BROWSER_PARITY"])
         cases = json.loads(path.read_text(encoding="utf-8-sig"))
-        self.assertGreaterEqual(len(cases), 5)
+        self.assertGreaterEqual(len(cases), 8)
+        self.assertTrue({"full-varied-browser-session", "full-fixed-browser-session",
+                         "interrupted-live-browser-session", "truncated-varied-browser-session"}
+                        <= {case["name"] for case in cases})
 
         def compare(actual, expected):
             if isinstance(expected, dict):
@@ -95,6 +98,15 @@ class BehaviorFeaturesTests(unittest.TestCase):
         for case in cases:
             with self.subTest(case=case["name"]):
                 compare(extract_behavior_features(case["raw"]), case["expected"])
+                if "capture" in case["raw"]:
+                    tampered = copy.deepcopy(case["raw"])
+                    tampered["capture"]["anchors"][0]["browserMs"] += 1
+                    with self.assertRaises(ValueError):
+                        extract_behavior_features(tampered)
+                    tampered = copy.deepcopy(case["raw"])
+                    tampered["events"][0]["sessionId"] = "foreign"
+                    with self.assertRaises(ValueError):
+                        extract_behavior_features(tampered)
 
 
 if __name__ == "__main__":

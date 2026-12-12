@@ -1,6 +1,6 @@
 import { createNarration } from "./narration.js";
 
-const SCENE_MS = { launch: 1450, hyperspace: 1250, arrival: 1450, rescue: 1500, celebration: 1900 };
+const SCENE_MS = { launch: 1800, hyperspace: 1900, arrival: 2200, rescue: 2200, celebration: 2800 };
 const CHORDS = [[48, 55, 62], [45, 52, 60], [41, 48, 55], [43, 50, 57]];
 
 function soundtrack(win) {
@@ -72,6 +72,8 @@ export function createImmersion(doc, win, record) {
   const mute = get("nova-mute");
   const motion = get("nova-motion");
   const skip = get("nova-skip");
+  const settings = get("nova-settings");
+  const toggle = get("nova-toggle");
   const audio = soundtrack(win);
   const motionPreference = win.matchMedia("(prefers-reduced-motion: reduce)");
   let voiceOn = false, soundOn = false, muted = false, reduced = motionPreference.matches;
@@ -97,7 +99,7 @@ export function createImmersion(doc, win, record) {
     transition = null;
     delete scene.dataset.playing;
     delete doc.documentElement.dataset.flight;
-    if (doc.activeElement === skip && reason !== "navigation") mute.focus();
+    if (doc.activeElement === skip && reason !== "navigation") toggle.focus();
     skip.hidden = true;
     if (reason === "skipped" || reason === "hidden") scene.hidden = true;
   }
@@ -140,6 +142,17 @@ export function createImmersion(doc, win, record) {
   motion.onclick = () => { reduceInGame = !reduceInGame; changeMotion(); };
   motionPreference.addEventListener("change", changeMotion);
   skip.onclick = () => finish("skipped");
+  function showSettings(open) {
+    settings.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+  toggle.onclick = () => showSettings(settings.hidden);
+  panel.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || settings.hidden) return;
+    event.preventDefault();
+    showSettings(false);
+    toggle.focus();
+  });
   doc.addEventListener("visibilitychange", () => {
     if (doc.hidden) {
       narration.stop();
@@ -156,6 +169,7 @@ export function createImmersion(doc, win, record) {
       active = location !== "scored";
       doc.documentElement.toggleAttribute("data-scored", !active);
       panel.hidden = !active;
+      showSettings(false);
       scene.hidden = true;
       if (!active) return;
       (location === "home" ? home : mission).append(panel);
@@ -167,6 +181,7 @@ export function createImmersion(doc, win, record) {
         record("transition_start", transition);
         if (location === "mission") {
           scene.dataset.scene = effect;
+          scene.dataset.planet = blockId ?? "lumen";
           scene.style.setProperty("--flight-progress", progress ?? 0);
           scene.hidden = false;
         }
