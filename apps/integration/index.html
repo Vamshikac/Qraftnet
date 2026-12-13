@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QRAFT-Net | Session lab</title>
+  <link rel="stylesheet" href="/integration/style.css">
+  <script type="module" src="/integration/app.js"></script>
+</head>
+<body>
+<header class="top"><a href="/">QRAFT<span>–</span>NET</a><span>Local research session</span></header>
+<main>
+  <section class="intro">
+    <div><h1>Attention session lab</h1><p>Run Astro Rescue, observe webcam cues, and inspect the virtual EEG acquisition chain on a shared timeline.</p></div>
+    <div class="actions">
+      <label for="faults"><input id="faults" type="checkbox"> Simulate sensor faults</label>
+      <button id="start">Start session</button>
+      <button id="end" class="secondary" disabled>Finish session</button>
+    </div>
+  </section>
+  <p id="activity" class="notice" role="status">Ready. The webcam is off until you enable it.</p>
+  <div class="workspace">
+    <section class="panel task">
+      <header><h2>Astro Rescue</h2><span id="game-status">Ready to start</span></header>
+      <p id="game-placeholder">Start a session to open the timed visual-search game.</p>
+      <iframe id="game" title="Astro Rescue attention game" hidden></iframe>
+      <p id="game-score" class="foot">No gameplay recorded.</p>
+    </section>
+    <aside class="streams">
+      <section class="panel">
+        <header><h2>Webcam observations</h2><span id="camera-state">Off</span></header>
+        <p>Choose a neutral head position when enabling the webcam. The app processes frames locally and does not save them.</p>
+        <button id="camera" class="secondary" disabled>Enable webcam</button>
+        <dl class="readouts"><div><dt>Yaw</dt><dd id="yaw">—</dd></div><div><dt>Pitch</dt><dd id="pitch">—</dd></div><div><dt>Blinks in full windows</dt><dd id="blinks">—</dd></div></dl>
+        <p id="away" class="foot">Head orientation unavailable.</p>
+      </section>
+      <section class="panel">
+        <header><h2>Virtual EEG</h2><span class="synthetic">Synthetic</span></header>
+        <p>Headband → BioAmp → Arduino ADC</p>
+        <canvas id="eeg" width="640" height="190" aria-label="Synthetic channel Fp1 in microvolts"></canvas>
+        <p id="eeg-state" class="foot">Waiting for the first complete analysis window.</p>
+      </section>
+    </aside>
+  </div>
+  <section class="panel timeline">
+    <header><h2>Session timeline</h2><button id="download" class="secondary" disabled>Download session report</button></header>
+    <p id="join-status">Observations are grouped into complete eight-second windows during the scored game.</p>
+    <canvas id="trends" width="1000" height="150" aria-label="Window-by-window quality trends shown in the table below"></canvas>
+    <p class="legend"><span>Webcam tracking coverage</span><span>Virtual EEG usable sample fraction</span></p>
+    <div class="table-wrap"><table><thead><tr><th>Session time</th><th>Game actions</th><th>Actions with pose</th><th>Webcam tracking</th><th>Forward-facing proxy</th><th>Virtual EEG usable</th><th>Virtual alpha power</th></tr></thead>
+    <tbody id="windows"><tr><td colspan="7">No complete windows</td></tr></tbody></table></div>
+  </section>
+</main>
+<footer>Research and educational observations. Looking away, blinking, and activity counts do not establish an attention state. Historical BALLADEER models remain available through the compatible offline research scripts.</footer>
+</body>
+</html>

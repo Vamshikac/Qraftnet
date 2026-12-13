@@ -14,4 +14,15 @@ The project is intended for screening support. Clinical diagnosis is outside its
 
 ## Development status
 
-Phase 1 project setup is complete locally and awaiting review. The local environment uses Python 3.12.10. Dataset research, data processing, experiments, model training, gameplay and webcam development, and hardware integration are pending. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the project log.
+See [ML_PROGRESS.md](ML_PROGRESS.md) for the consolidated six-task handoff, experiment results, and demo verification. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the earlier development log.
+
+## Local session lab
+
+The Windows launcher `Launch-QRAFTNet.cmd` opens the local Astro Rescue
+session lab with optional webcam observations and a clearly labelled EEG
+digital twin. The dashboard and report display quality-gated research
+observations. See the [local session architecture](docs/architecture/LOCAL_SESSION_LAB.md)
+for the platform setup, synchronization, model compatibility and limitations.
+
+- [Virtual EEG modes and demo](docs/architecture/VIRTUAL_EEG.md)
+- [Local archive API, launch, and frontend handoff](docs/architecture/DEMO_ARCHIVE.md)
