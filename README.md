@@ -27,3 +27,5 @@ The December review demo coordinates Astro Rescue and simulated EEG under one an
 The EEG monitor can also replay a local BALLADEER recording with separate historical provenance. See the [archived replay launch and verification guide](docs/architecture/BALLADEER_EEG_REPLAY.md).
 
 The standalone Phase 6 webcam demo reports local frame quality and coarse head movement. See the [camera launch and optional application handoff](docs/architecture/WEBCAM_OBSERVATIONS.md).
+
+The Phase 10 local review portal launches Astro Rescue in a full-page assessment with optional webcam observations and a choice of synthetic, historical BALLADEER or no EEG. It saves printable, descriptive reports to local SQLite. See the [portal launch and integration handover](docs/architecture/DEMO_PORTAL.md).

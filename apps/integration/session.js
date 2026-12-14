@@ -21,10 +21,15 @@ export function webcamSummary(input, sessionId) {
     names.add(metric.name);
     return { name: metric.name, value: metric.value, unit: metric.unit };
   });
+  const scored = input.scored;
+  if (scored && (scored.schema !== "qraftnet-scored-webcam-v1" || !Array.isArray(scored.rounds) || scored.rounds.length > 12)) {
+    throw new Error("Invalid scored webcam summary.");
+  }
   return {
-    availability: metrics.length ? "available" : "unavailable",
+    availability: metrics.length || scored ? "available" : "unavailable",
     compatibility: "not_evaluated", schema: WEBCAM_SCHEMA,
-    ...(metrics.length ? { metrics } : { reason: "no_webcam_measurements" }),
+    ...(metrics.length || scored ? { metrics } : { reason: "no_webcam_measurements" }),
+    ...(scored ? { scored: structuredClone(scored) } : {}),
   };
 }
 

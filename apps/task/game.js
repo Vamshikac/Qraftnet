@@ -15,6 +15,7 @@ const [route, rounds, pause, destination] = ["route", "rounds", "pause", "destin
 let log = createSessionCapture(protocol.version);
 let presentationEvents = [];
 let active, finishTimer, ticker;
+let interruption, sessionStarted = false;
 let blockIndex = 0;
 let roundIndex = 0;
 let lastCheckedRule;
@@ -88,6 +89,8 @@ function draw(items, columns, onPick) {
 }
 
 function showTutorial() {
+  interruption = null;
+  sessionStarted = false;
   completedRounds = 0;
   ended = false;
   blockIndex = 0;
@@ -126,6 +129,7 @@ function showPractice() {
     const correct = selected.length === targets.length && selected.every(cell => targets.includes(cell.dataset.item));
     feedback.textContent = correct ? "Ready for launch!" : "Try again. Every pick should have two antennae and stripes.";
     if (correct) action("View rescue route", () => {
+      sessionStarted = true;
       log.record("session_start", null);
       showRoute();
     });
@@ -134,7 +138,13 @@ function showPractice() {
 
 function offerStop() {
   stop.hidden = false;
-  sceneAction(stop, () => active ? finish(active, "interruption", "operator_stop") : endSession("incomplete", "operator_stop"));
+  sceneAction(stop, () => {
+    if (active) return finish(active, "interruption", "operator_stop");
+    if (location.pathname === "/assessment/" && !window.confirm("End this assessment now? Choose Cancel to keep playing.")) {
+      return;
+    }
+    endSession("incomplete", "operator_stop");
+  }, false);
 }
 
 function showRoute() {
@@ -214,10 +224,12 @@ function startBlock() {
     button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
   });
   for (const button of grid.children) button.disabled = true;
+  // A briefing or rule check may have scrolled inside the embedded game.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   requestAnimationFrame(frameTs => {
     if (active !== current) return;
-    if (document.hidden) return finish(current, "interruption", "hidden");
-    if (!boardFits()) return finish(current, "interruption", "layout_change");
+    if (document.hidden) return interrupt("hidden", "before_grid_onset");
+    if (!boardFits()) return interrupt("layout_change", "grid_outside_viewport_at_onset");
     delete grid.dataset.pending;
     active.start = recordRound("round_start", { frameTMs: log.relativeTime(frameTs) }).tMs;
     for (const button of grid.children) button.disabled = false;
@@ -243,11 +255,12 @@ function recordRound(type, details = {}, observed = log.now()) {
   return log.record(type, active.blockId, { ...details, roundId, ...(ruleId ? { ruleId } : {}) }, observed);
 }
 
-function finish(current, type, reason = null, observed = log.now()) {
+function finish(current, type, reason = null, observed = log.now(), trigger = null) {
   if (active !== current) return;
   clearTimeout(finishTimer);
   clearInterval(ticker);
   recordRound(type, reason ? { reason } : {}, observed);
+  if (type === "interruption") recordInterruption(reason, trigger ?? "stop_button", current);
   active = null;
   delete grid.dataset.pending;
   if (type === "interruption") return endSession("incomplete", reason);
@@ -294,6 +307,7 @@ function finish(current, type, reason = null, observed = log.now()) {
 function endSession(status, reason = null, announcement = "") {
   if (ended) return;
   ended = true;
+  if (reason && !interruption) recordInterruption(reason, reason === "page_exit" ? "pagehide" : "stop_button");
   log.record("session_end", null, { status, reason });
   const events = log.snapshot();
   const report = scoreSession(protocol, events);
@@ -303,6 +317,7 @@ function endSession(status, reason = null, announcement = "") {
     reason === "layout_change" ? "Keep the full grid visible in a larger window during timed rounds." : "", "results",
     complete ? { effect: "celebration", mood: "happy", progress: 1,
       text: `${announcement} All rounds complete! Our rescue ship is back in orbit. Thanks for exploring with me.` } : {});
+  if (interruption) detail.textContent = interruptionMessage(interruption);
   summary.hidden = false;
   for (const [label, value] of [
     ["Session", complete ? "Complete" : "Incomplete"],
@@ -359,7 +374,8 @@ restart.onclick = () => {
 };
 function sessionExport(events, report) {
   return { schemaVersion: protocol === fixedProtocol ? 2 : 3, purpose: "synthetic_demo", protocol,
-    status: report.status, capture: log.capture(), events, report, presentationEvents: presentationEvents.slice() };
+    status: report.status, capture: log.capture(), events, report, presentationEvents: presentationEvents.slice(),
+    ...(interruption ? { interruption } : {}) };
 }
 
 download.onclick = () => {
@@ -370,15 +386,47 @@ download.onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-function interrupt(reason) {
-  if (active) finish(active, "interruption", reason);
+function recordInterruption(reason, trigger, current) {
+  const view = window.visualViewport;
+  const bounds = grid.getBoundingClientRect();
+  interruption = {
+    reason, trigger, mission: current?.planet.name ?? block().name, round: current ? current.roundIndex + 1 : null,
+    phase: !current ? "between_rounds" : current.start === null ? "preparing_grid" : "scored_grid",
+    scene: mission.dataset.mode || phase.textContent,
+    completedRounds, plannedRounds,
+    viewport: { width: window.innerWidth, height: window.innerHeight, devicePixelRatio: window.devicePixelRatio,
+      visualWidth: view?.width, visualHeight: view?.height, visualScale: view?.scale,
+      embedded: window !== window.top, visibility: document.visibilityState },
+    ...(current ? { grid: { top: bounds.top, left: bounds.left, bottom: bounds.bottom, right: bounds.right } } : {}),
+  };
+  if (location.pathname === "/assessment/") {
+    try { sessionStorage.setItem("qraftnet-last-interruption", JSON.stringify(interruption)); } catch { /* Export remains available. */ }
+  }
+}
+function interruptionMessage(event) {
+  const label = { layout_change: "Grid or viewport changed", hidden: "The assessment tab was hidden",
+    page_exit: "The assessment page was left", operator_stop: "Stop mission was selected" };
+  const roundLabel = event.round ? `round ${event.round}` : "between rounds";
+  return `${label[event.reason]} (${event.reason}, ${event.trigger}). ${event.mission}, ${roundLabel}. `
+    + `${event.completedRounds}/${event.plannedRounds} complete. Viewport ${event.viewport.width} × ${event.viewport.height} CSS px.`;
+}
+function interrupt(reason, trigger) {
+  if (active) finish(active, "interruption", reason, log.now(), trigger);
 }
 function boardFits() {
   const bounds = grid.getBoundingClientRect();
   return bounds.top >= 0 && bounds.left >= 0 && bounds.bottom <= window.innerHeight
     && bounds.right <= document.documentElement.clientWidth;
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) interrupt("hidden"); });
-window.addEventListener("pagehide", () => interrupt("page_exit"));
-window.addEventListener("resize", () => interrupt("layout_change"));
-window.addEventListener("scroll", () => { if (active && active.start !== null && !boardFits()) interrupt("layout_change"); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) interrupt("hidden", "visibilitychange"); });
+window.addEventListener("pagehide", () => {
+  if (active) interrupt("page_exit", "pagehide");
+  else if (sessionStarted && !ended) endSession("incomplete", "page_exit");
+});
+window.addEventListener("resize", () => {
+  // A pending round has not exposed stimuli. Its first animation frame checks the final bounds.
+  if (active && active.start !== null) interrupt("layout_change", "window_resize");
+});
+window.addEventListener("scroll", () => {
+  if (active && active.start !== null && !boardFits()) interrupt("layout_change", "grid_clipped_after_scroll");
+});

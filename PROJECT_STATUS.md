@@ -1,7 +1,7 @@
 
 # QRAFT-Net — Project Status
 
-Last updated: 13 December 2026
+Last updated: 14 December 2026
 
 ## 1. Project Objective
 Develop a multimodal screening support system for
@@ -11,7 +11,7 @@ gameplay behaviour and webcam observations.
 The system is not a clinical diagnostic tool.
 
 ## 2. Current Phase
-Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 8.2 archived BALLADEER replay is published. The user manually verified and approved Phase 6, including the mirrored webcam preview. Phase 10 local website, database, reporting and integration is the next approved work.
+Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen. Phase 8.2 archived BALLADEER replay and Phase 6 webcam observations are published on `feature/model-integration`. Phase 10 adds a local review portal, SQLite storage and descriptive reporting on the same branch for review before merge.
 
 ## 3. Development Progress
 - [x] Project setup
@@ -34,13 +34,15 @@ Phase 5 is complete and Astro Rescue's approved design and mechanics are frozen.
 - [x] Retrospective BALLADEER behavioural baselines (Phase 7.1)
 - [x] Retrospective BALLADEER quality-guided fusion evaluation (Phase 7.2)
 - [x] Standalone opt-in webcam observation demo (Phase 6)
-- [ ] Application webcam integration and independent validation
+- [x] Webcam integration with the local review portal
+- [ ] Independent webcam validation
 - [ ] QRAFT-Net fusion
 - [x] Virtual EEG Hardware Simulation · seeded synthetic acquisition and monitor
 - [x] Virtual EEG Hardware Simulation · paced BALLADEER replay for Robots EPOC X 128 Hz (Phase 8.2)
 - [ ] Physical EEG Hardware Integration
-- [ ] Website and database
-- [ ] Report generation
+- [x] Local demo website and SQLite database (Phase 10)
+- [x] Descriptive demo reports with browser printing (Phase 10)
+- [x] End-to-end local portal verification
 - [ ] Final testing
 
 ## 4. Completed Work
@@ -226,7 +228,57 @@ Omit --representative to stream all recognized recordings. The Phase 4.1 CLI rep
 - The optional app interface binds observations to an anonymous UUID and rejects foreign-session summary requests. Astro Rescue, EEG, fusion, and Suha's branch were left untouched. Webcam observations do not establish gaze, attention, clinical status or external timing.
 - All 79 Python regressions and four webcam browser checks passed. Edge exercised the local model with a browser-generated stream of the vendor fixture, including a neutral reference and session switching. A separate fake-device check reached the native media API, requested no audio, made zero external resource requests during capture, released the track and fitted the mobile viewport. No physical camera or participant was used.
 - Enabled the `Mirror camera` display toggle by default and draw single-face landmarks in the same display layer as the video. All four Edge webcam checks passed, including shared overlay geometry with letterboxing and at mobile width, unchanged raw video pixels and landmark mask, and unchanged derived measurements when toggling.
+- The manually approved module was pushed as `17d8fb18e0803b62eccc6ccc86db1781e2ab994c` on `origin/feature/model-integration`. The local and remote hashes matched and the checkout was clean before Phase 10. All 79 Python regressions, four webcam Edge checks, 26 standard Astro Rescue checks, both 27-check real-clock and native narration runs, and the archive-occupied integration check passed at the checkpoint.
 - Limits include the supported hardware stratum, strict primary timestamp order and local read-only operation. Historical timestamps remain private. Exact event synchronization, physical capture and clinical validation remain open. See the [launch and interface guide](docs/architecture/BALLADEER_EEG_REPLAY.md).
+
+### Phase 10 local review portal
+
+- Added a localhost website that embeds the approved demo and adds optional session-bound webcam measurements. It serves the simulated EEG monitor on the same origin and keeps historical replay on its separate server. Completed game, EEG, webcam and fusion modules were preserved.
+- Reports use the versioned `qraftnet-demo-report-v1` schema. An explicit save writes only projected aggregate fields to ignored local SQLite. The browser can reopen a report and print it. Raw EEG, camera frames, landmarks, participant records, waveform timestamps, feature vectors and model predictions stay outside the report database.
+- All 84 Python tests passed with the eight exported Astro Rescue browser-parity fixtures. The accelerated Edge portal check completed all twelve rounds, recorded two valid simulated EEG windows in the shortened run, left the absent webcam unavailable and withheld the inconsistent clock mapping. It verified explicit save, reopen after reload, the print control and prediction withholding.
+- The unaccelerated Edge portal run completed all twelve rounds and 240 scored seconds, produced 117 valid simulated EEG windows and estimated the software clock mapping for 38 game anchors. A generated webcam stream supplied derived frame measurements through the same game UUID and was released at debrief. The saved report reopened from SQLite and withheld predictions.
+- Edge reopened the stored report on a restarted server, rendered it to a PDF, and showed no horizontal overflow at 320, 390, 768 and 1366 pixels.
+- The portal is a local demonstration. Study use requires consent, authentication and access controls, independent validation and validated synchronization. The research fusion results remain retrospective. See the [portal integration and launch guide](docs/architecture/DEMO_PORTAL.md).
+
+#### Phase 10 manual review corrections
+
+- Reproduced a zero-round `layout_change` interruption using the earlier geometry at 1440×600. The scored grid extended to 548 px in a 540 px iframe. The corrected layout reached 540 px inside a 579 px iframe and opened Lumen round 1. The fix reserves viewport space, resets briefing scroll and checks the settled bounds before onset. A layout change during a scored round still interrupts it.
+- The webcam panel now explains camera state, face count, image quality, tracking coverage and observation availability. Signed yaw, pitch and roll require a neutral reference and a usable latest sample. The mirrored preview remains available. Signed-axis tests use known rotations, with unavailable angles after a rejected frame.
+- The portal now offers synthetic EEG, archived BALLADEER replay and no EEG, with physical hardware disabled. The former launcher did not supply the Phase 8.2 catalog. The corrected launcher accepts a read-only dataset path. The portal opened 71 opaque choices and the browser archive check processed 1,277 native samples and two valid windows. Its report displayed a separate replay ID and withheld a live clock mapping and predictions.
+- The report now shows EEG quality, feature availability, channel-average spectral entropy and relative theta, alpha and beta power, alongside the actual replayed game counts and available webcam observations. New game sessions clear the active report display and claim a historical replay only once. SQLite omits raw values, subject identifiers, exact timestamps and feature vectors.
+- All 85 Python tests, 26 standalone Astro Rescue checks and four webcam checks passed. Edge completed twelve real-clock rounds and 240 scored seconds with 117 usable simulated EEG windows and 38 software timing anchors. The browser also verified no-EEG mode, persistence across reload and the print action. A separate accelerated browser pass used native camera permission and recorded 46 sampled frames, 12 with a usable pose. No neutral-reference angles were recorded in that pass.
+- A final native-camera Edge run completed all twelve rounds in 240 scored seconds. The camera supplied 1,120 sampled frames and 82 usable-pose frames, then released its track at debrief. The simulator produced 118 valid windows and one rejected window, and the report retained the software mapping for 38 game anchors. No neutral reference was set. The latest archive test persisted its separate historical quality and band-power results. Edge printed that report to PDF and checked it at four viewport widths.
+- The corrected local review server uses port 8785 because port 8780 had an existing listener. Screenshots and local test results are under the ignored `tmp/phase10-review/` directory. Phase 10 remains uncommitted for manual review.
+
+#### Full-page assessment and interruption diagnosis
+
+- The supplied PDF is a saved report from the prior portal. It shows an incomplete varied-rule game, zero of twelve scored rounds, zero scored seconds and two anchors. In the producing game code, a layout, visibility or exit interruption during a round requires a recorded preparation and interruption. Two anchors are consistent only with the between-round `operator_stop` path before Lumen round 1 preparation. The report stores no viewport or raw event reason, and the exact prior screen and input that activated the control remain unavailable.
+- The portal now opens the game at `/assessment/` in the same top-level tab. The original game document uses the full viewport with reused EEG, webcam, timestamp and scoring logic. The optional camera is configured before play, acquires without displaying its preview during gameplay, and releases at debrief. Returning from debrief keeps the finalized report as a tab-local draft until an explicit save.
+- Added an on-page interruption explanation and technical details in the game export and browser tab. The diagnostic distinguishes an out-of-bounds grid at onset, scroll clipping, resize, visibility, page exit and operator stop. The scored-round guards remain in place. Between-round operator stops now require confirmation in the dedicated assessment.
+- The user identified maximized Microsoft Edge at 100% zoom and started a manual playthrough. The prior failed report did not record its pixel dimensions. The launch page now shows the browser viewport in CSS pixels for a matched verification run.
+- The user subsequently completed all 12 rounds and 240 scored seconds manually through the full-page assessment.
+
+#### Scored webcam measurements
+
+- The user's first complete PDF showed tracking and adjacent head movement, with no neutral-relative fields. The preflight camera capture was recreated when assigned the game UUID, which discarded its reference. The summary also used the last periodic read instead of snapshotting the camera before release.
+- The full-page setup now visibly confirms neutral calibration and retains only the reference when binding the same camera to the game UUID. The final snapshot runs before media release. Scored summaries use logged round onsets and deadlines, with separate aggregate results for the session and each started round. No calibration frames, tutorial frames or break duration enter those summaries.
+- The technical report lists tracking coverage, valid signed orientation measurements, near/away estimates and movement events per observed minute. Unsupported values remain unavailable. Time estimates exclude invalid frames and gaps over 500 ms. Frame images, landmarks and reference matrices stay in the browser.
+- All 86 Python tests, 26 standalone Astro Rescue checks and five webcam checks passed. The calibrated fixture run completed 12 rounds and 240 scored seconds using real time. It accumulated 959 usable scored poses, retained signed measurements in all 12 rounds, and saved estimated near and away times of 117.55 and 119.82 seconds. The report reopened from SQLite and printed to PDF. The user verified that yaw, pitch and roll are visible in the physical-camera preview. They have yet to complete a new physical-camera playthrough and verify its saved PDF.
+
+#### Family report
+
+- Added general next steps for families to the on-screen report and family PDF. Every session shows the same wording. Gameplay scores, camera measurements and model results have no role in selecting or displaying the guidance.
+
+- Added a plain-language default report and separate technical print view. The family report explains matching and non-matching picks over time by comparing the first and last three completed rounds when six or more rounds are available. It links saved round scores to calibrated camera measurements by round ID and describes coverage, near/away estimates and movement frequency only within scored play.
+- The report names the selected EEG source and explains its availability and limitations. Simulated values and archived research recordings do not measure this player's brain activity. Older reports remain readable with the fields they originally recorded.
+- All 87 Python tests passed. Edge checks passed for no EEG, genuine archived replay and an interrupted assessment, including report persistence. A real-clock calibrated camera-fixture run completed 12 rounds and 240 scored seconds. Its saved family report reproduced the expected change from 3 to 9 matching picks and from 3 to 0 non-matching picks across the comparison groups. Edge checked PDF rendering and viewport widths from 320 to 1366 pixels.
+- The latest report saved through the live portal contains 12 completed rounds, 240 scored seconds, ready camera calibration and signed orientation measurements across 12 webcam round records. The portal stores derived measurements without camera device identifiers. The report and its source data remain local.
+
+#### Historical BALLADEER review demo
+
+- Verified one exact participant, task and session match between released Robot Game scores and a complete EPOC X 128 Hz recording. The replay passed the saved EEG model's preprocessing, channel order, feature schema and quality checks. The original block scores and de-identified single-case output are in ignored local storage.
+- Ran the saved Phase 4.6 random forest and its age-only and prevalence comparators. The case is an inference example. The available files contain no saved case-level held-out prediction or compatible behavioural or fusion estimator. The aggregate evaluation remains separate, including the inconclusive incremental value over age and absence of measurable advantage from quality-guided fusion over equal weighting. [Reproducible demo command](docs/experiments/HISTORICAL_BALLADEER_DEMO.md)
+- Repeated the historical command and reproduced the exact local JSON output. Verified that Git ignores the output and tracks no model artifacts. All 87 Python regression tests passed.
 
 ## 5. Technical Decisions
 - Programming language: Python. Use Python 3.12 for compatibility.
@@ -256,7 +308,7 @@ See the [Phase 4.4 baseline report](docs/experiments/EEG_BASELINE_RESULTS.md), [
 - Phase 4.2 uses offline forward-backward filtering. Artifact spillover, window threshold sensitivity, and applicability to causal analysis remain open.
 
 ## 9. Next Step
-Integrate the approved modules with local demo-session persistence and descriptive reporting for Phase 10. Keep archived replay separate from live observations. Research deployment requires independent validation.
+Review the Phase 10 local portal and report contract before approving a merge. Keep archived replay separate from live observations. Research deployment requires independent validation.
 
 ## 10. Development Log
 

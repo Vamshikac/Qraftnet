@@ -1,5 +1,6 @@
 import { createCapture } from "../apps/webcam/capture.js";
-import { createObservations, frameQuality, orientationDifference, poseQuality, summaryPacket } from "../apps/webcam/observations.js";
+import { createObservations, frameQuality, orientationDifference, poseQuality, relativeHeadAngles, summaryPacket } from "../apps/webcam/observations.js";
+import { createScoredObservations } from "../apps/webcam/scored-observations.js";
 
 const results = document.getElementById("results");
 let passed = 0, failed = 0;
@@ -28,7 +29,7 @@ const face = [{ x: .25, y: .2 }, { x: .75, y: .3 }, { x: .5, y: .8 }];
 function matrix(angle = 0) {
   const cos = Math.cos(angle * Math.PI / 180);
   const sin = Math.sin(angle * Math.PI / 180);
-  return { rows: 4, columns: 4, data: [cos, 0, sin, 0, 0, 1, 0, 0, -sin, 0, cos, 0, 0, 0, 0, 1] };
+  return { rows: 4, columns: 4, data: [cos, 0, -sin, 0, 0, 1, 0, 0, sin, 0, cos, 0, 0, 0, 0, 1] };
 }
 const pose = angle => poseQuality({ faceLandmarks: [face], facialTransformationMatrixes: [matrix(angle)] });
 
@@ -43,6 +44,10 @@ await test("technical frame and single-face quality", () => {
   expect(poseQuality({ faceLandmarks: [[...face, { x: .01, y: .2 }]] }).reason === "face_framing", "Cropping accepted");
   expect(poseQuality({ faceLandmarks: [face] }).reason === "pose_unavailable", "Missing transform accepted");
   expect(Math.abs(orientationDifference(pose(0).pose, pose(30).pose) - 30) < 1e-9, "Rotation arithmetic changed");
+  const reference = pose(0).pose;
+  const pitch = relativeHeadAngles(reference, [1, 0, 0, 0, 0, -1, 0, 1, 0]).pitch;
+  const roll = relativeHeadAngles(reference, [0, 1, 0, -1, 0, 0, 0, 0, 1]).roll;
+  expect(pitch === 90 && roll === -90, "Pitch or roll convention changed");
 });
 
 await test("reference, movement, missing observations and summary", () => {
@@ -50,7 +55,9 @@ await test("reference, movement, missing observations and summary", () => {
   observed.beginReference(0);
   for (let frame = 1; frame <= 8; frame++) observed.add(frame * 200, pose(0));
   observed.add(1800, pose(30));
+  expect(Math.abs(observed.snapshot().headAngles.yaw - 30) < 1e-9, "Signed yaw convention changed");
   observed.add(2000, { reason: "no_face", pose: null });
+  expect(observed.snapshot().headAngles === null, "A rejected frame retained stale angles");
   observed.add(2200, pose(0));
   const summary = observed.snapshot();
   expect(summary.referenceStatus === "ready" && summary.referenceCount === 3, "Stable reference not recorded");
@@ -64,6 +71,37 @@ await test("reference, movement, missing observations and summary", () => {
   missed.add(5200, { reason: "no_face", pose: null });
   expect(missed.snapshot().referenceStatus === "expired" && missed.snapshot().nearReferenceFraction === null,
          "No-face frames established a reference");
+});
+
+await test("calibration handoff and scored-only movement estimates", () => {
+  const setup = createObservations();
+  setup.beginReference(0);
+  for (let frame = 1; frame <= 8; frame++) setup.add(frame * 200, pose(0));
+  const play = setup.forNewSession(true);
+  expect(play.snapshot().sampled === 0 && play.snapshot().referenceStatus === "ready", "Setup frames survived the handoff or the reference was lost");
+  expect(setup.forNewSession().snapshot().referenceStatus === "unset", "Standalone reset reused a reference");
+  const scored = createScoredObservations(true);
+  const add = (time, quality) => scored.add(time, quality, play.add(time, quality));
+  scored.begin("lumen-1", 2000, 1000);
+  add(1900, pose(30));
+  add(2000, pose(30));
+  add(2200, pose(-30));
+  add(2400, { reason: "no_face", pose: null });
+  add(2600, pose(0));
+  add(2800, pose(0));
+  add(3000, pose(30));
+  scored.end("lumen-1");
+  add(3150, pose(30));
+  scored.begin("lumen-2", 4000, 1000);
+  add(4050, pose(0));
+  const { session, rounds } = scored.snapshot();
+  expect(session.sampled_frames === 6 && session.tracked_frames === 5, "Non-scored or missing frames were counted incorrectly");
+  expect(Math.abs(session.orientation.yaw.min + 30) < 1e-9 && Math.abs(session.orientation.yaw.max - 30) < 1e-9,
+    "Opposite signed directions were lost");
+  expect(session.near_neutral_s === .2 && session.away_from_neutral_s === .2 && session.movement_events === 1 &&
+    session.movements_per_minute === 150, "Duration or movement rate crossed an invalid frame, round or break");
+  expect(rounds[1].near_neutral_s === null && rounds[1].movements_per_minute === null,
+    "Unsupported single-frame intervals have fabricated values");
 });
 
 await test("permission denial and cancellation release local resources", async () => {

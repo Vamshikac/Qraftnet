@@ -32,8 +32,8 @@ export function frameQuality(rgba, width, height) {
 
 function rotation(matrix) {
   if (matrix?.rows !== 4 || matrix.columns !== 4 || matrix.data?.length !== 16) return null;
-  // Relative rotation angles are unchanged if both flattened blocks are transposed.
-  const block = [0, 1, 2, 4, 5, 6, 8, 9, 10].map(index => matrix.data[index]);
+  // MediaPipe MatrixData is packed column-major. Use row-major internally.
+  const block = [0, 4, 8, 1, 5, 9, 2, 6, 10].map(index => matrix.data[index]);
   const scale = Math.sqrt(block.reduce((sum, value) => sum + value ** 2, 0) / 3);
   if (!Number.isFinite(scale) || scale < 1e-6) return null;
   const r = block.map(value => value / scale);
@@ -65,11 +65,28 @@ export function orientationDifference(left, right) {
   return Math.acos(Math.max(-1, Math.min(1, (dot - 1) / 2))) * 180 / Math.PI;
 }
 
-export function createObservations() {
+export function relativeHeadAngles(reference, pose) {
+  const r = reference.map((_, index) => {
+    const row = Math.floor(index / 3), column = index % 3;
+    return reference[row] * pose[column] + reference[row + 3] * pose[column + 3]
+      + reference[row + 6] * pose[column + 6];
+  });
+  // R = Rz(roll) Ry(yaw) Rx(pitch). Near the singularity report no angles.
+  const horizontal = Math.hypot(r[0], r[3]);
+  if (horizontal < .001) return null;
+  const degrees = 180 / Math.PI;
+  return {
+    yaw: degrees * Math.atan2(-r[6], horizontal),
+    pitch: degrees * Math.atan2(r[7], r[8]),
+    roll: degrees * Math.atan2(r[3], r[0]),
+  };
+}
+
+export function createObservations(initialReference = null) {
   let sampled = 0, usable = 0, referenceCount = 0, nearReference = 0;
-  let lastTime = -Infinity, previous, reference, calibration;
+  let lastTime = -Infinity, previous, reference = initialReference, calibration, latest;
   let stepCount = 0, stepSum = 0;
-  let referenceStatus = "unset";
+  let referenceStatus = reference ? "ready" : "unset";
   const rejected = Object.fromEntries(QC_REASONS.map(reason => [reason, 0]));
 
   function updateReference(time, pose) {
@@ -94,6 +111,9 @@ export function createObservations() {
   }
 
   return {
+    forNewSession(keepReference = false) {
+      return createObservations(keepReference && referenceStatus === "ready" ? reference : null);
+    },
     beginReference(time) {
       calibration = { deadline: time + REFERENCE_TIMEOUT_MS, first: null, count: 0 };
       referenceStatus = "sampling";
@@ -103,6 +123,7 @@ export function createObservations() {
       lastTime = time;
       sampled++;
       const pose = quality.pose;
+      latest = quality;
       updateReference(time, pose);
       if (!pose) {
         rejected[quality.reason]++;
@@ -119,13 +140,19 @@ export function createObservations() {
         referenceCount++;
         if (orientationDifference(reference, pose) <= NEAR_REFERENCE_DEG) nearReference++;
       }
+      if (referenceStatus === "ready") {
+        return { angles: relativeHeadAngles(reference, pose), near: orientationDifference(reference, pose) <= NEAR_REFERENCE_DEG };
+      }
     },
     snapshot() {
       return {
         sampled, usable, rejected: { ...rejected }, referenceStatus, referenceCount,
         nearReferenceFraction: referenceCount ? nearReference / referenceCount : null,
         meanHeadStepDeg: stepCount ? stepSum / stepCount : null,
-        stepCount,
+        stepCount, lastFrame: latest?.frameReason ?? (latest ? "passed" : null),
+        faces: latest?.faces ?? null,
+        headAngles: latest?.pose && referenceStatus === "ready"
+          ? relativeHeadAngles(reference, latest.pose) : null,
       };
     },
   };
@@ -148,6 +175,10 @@ export function summaryPacket(sessionId, values) {
     include("head_steps", values.stepCount, "pairs");
     include("near_reference_fraction", values.nearReferenceFraction, "fraction");
     include("reference_compared_frames", values.referenceCount, "frames");
+    include("face_count_last_checked_frame", values.faces, "faces");
+    for (const axis of ["yaw", "pitch", "roll"]) {
+      include("latest_head_" + axis, values.headAngles?.[axis], "degrees");
+    }
   }
   return { schema: "qraftnet-webcam-summary-v1", session_id: sessionId, metrics };
 }

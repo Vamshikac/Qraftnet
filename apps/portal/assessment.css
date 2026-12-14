@@ -1,0 +1,18 @@
+#assessment-tools { padding: 1rem clamp(1rem, 5vw, 5rem); }
+#assessment-setup { padding: .6rem clamp(1rem, 5vw, 5rem); background: #171a34; }
+#assessment-setup p { line-height: 1.4; }
+#assessment-tools a, #assessment-setup summary { color: var(--mint); }
+#assessment-tools :is(a, button) { margin-inline-end: .8rem; }
+#assessment-camera { display: block; border: 0; width: 100%; height: min(48rem, 85svh); }
+#assessment-camera:not([src]) { display: none; }
+body:not(:has(#home:not([hidden]))) #assessment-setup > :not(#assessment-camera),
+#assessment-setup:not(:has(details[open])) #assessment-camera {
+  display: none;
+}
+body:not(:has(#home:not([hidden]))) #assessment-setup { padding: 0; }
+/* Keep the opted-in capture document loaded without adding to the scored layout. */
+body:not(:has(#home:not([hidden]))) #assessment-camera {
+  position: fixed; inset: auto 0 0 auto; width: 320px; height: 240px;
+  opacity: 0; pointer-events: none;
+}
+body:has(#mission[data-mode="live"]) #assessment-tools { padding: 0; }

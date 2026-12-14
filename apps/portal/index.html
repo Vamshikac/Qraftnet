@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'">
+  <title>Session review · QRAFT-Net</title>
+  <link rel="stylesheet" href="/portal.css">
+  <script type="module" src="/portal.js"></script>
+</head>
+<body>
+  <header class="header">
+    <span class="brand">QRAFT-NET</span>
+    <nav aria-label="Portal">
+      <a href="#session">Demo session</a>
+      <a href="#reports">Saved reports</a>
+    </nav>
+  </header>
+  <main>
+    <section id="session" aria-labelledby="title">
+      <div class="section-heading">
+        <div>
+          <h1 id="title">Session review</h1>
+          <p>Play Astro Rescue with optional EEG and webcam observations.</p>
+        </div>
+      </div>
+      <div class="acquisition">
+        <label>EEG source
+          <select id="eeg-source">
+            <option value="synthetic">Synthetic EEG</option>
+            <option value="archive" disabled>Archived BALLADEER EEG replay</option>
+            <option value="none">No EEG</option>
+            <option disabled>Physical hardware unavailable</option>
+          </select>
+        </label>
+        <p id="source-status" role="status">Synthetic acquisition follows the game session.</p>
+      </div>
+      <details id="eeg-panel">
+        <summary>EEG waveforms and features</summary>
+        <div class="acquisition" id="archive-controls" hidden>
+          <label>Historical recording <select id="recording"></select></label>
+          <button type="button" id="replay-start">Start replay</button>
+          <button type="button" id="replay-stop" disabled>Stop replay</button>
+          <p>Historical EEG is displayed separately from the current game.</p>
+        </div>
+        <iframe id="monitor" title="EEG waveform monitor"></iframe>
+      </details>
+      <p class="game-note">Astro Rescue opens in this tab. Set up the optional webcam on the assessment page.</p>
+      <a class="launch" id="launch-assessment" href="/assessment/?eeg=synthetic">Open Astro Rescue</a>
+      <p id="browser-viewport"></p>
+      <details id="last-interruption" hidden>
+        <summary>Last assessment interruption on this tab</summary>
+        <pre id="interruption-data"></pre>
+      </details>
+      <div class="save-bar">
+        <p id="session-status" role="status">Complete or end an Astro Rescue session to save its report.</p>
+        <button type="button" id="save" disabled>Save report</button>
+      </div>
+    </section>
+    <section id="reports" aria-labelledby="reports-title">
+      <h2 id="reports-title">Saved reports</h2>
+      <div class="report-layout">
+        <aside class="report-list" aria-label="Recent local reports">
+          <p id="history-status" role="status">Loading reports…</p>
+          <ul id="history"></ul>
+        </aside>
+        <article class="report" id="report" aria-label="Descriptive demo report" hidden>
+          <div class="section-heading">
+            <div>
+              <h3>Astro Rescue family report</h3>
+              <p id="report-id" class="identifier"></p>
+            </div>
+            <button type="button" id="print">Print / save PDF</button>
+          </div>
+          <div id="parent-report"></div>
+          <details id="technical-report">
+            <summary>Technical measurements</summary>
+            <button type="button" id="print-technical">Print technical measurements</button>
+            <div id="measurements"></div>
+            <section id="webcam-scored" aria-label="Scored webcam summary" hidden></section>
+            <p id="model-status">Participant prediction unavailable for demo inputs.</p>
+            <ul id="limitations"></ul>
+          </details>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

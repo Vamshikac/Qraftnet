@@ -1,0 +1,18 @@
+<aside id="assessment-tools" aria-label="Assessment setup and report">
+  <section id="assessment-setup">
+    <details id="camera-panel">
+      <summary>Optional webcam setup</summary>
+      <p>Enable the camera, face the screen in a comfortable neutral position, then choose <strong>Set neutral reference</strong>. Hold still until the confirmation appears. Stop the camera or close this panel to play without it.</p>
+      <p id="assessment-camera-status" role="status">Webcam is optional. You can start the mission without it.</p>
+    </details>
+    <iframe id="assessment-camera" title="Optional webcam observations" allow="camera 'self'"></iframe>
+    <p>Keep this tab visible and the whole grid in view during timed rounds.</p>
+  </section>
+  <section id="assessment-result" hidden>
+    <p id="status" role="status">Preparing session summary…</p>
+    <button type="button" id="download-summary" disabled>Download session summary</button>
+    <a href="/#save" id="review-report" hidden>Review and save report</a>
+    <pre id="summary-data" hidden></pre>
+  </section>
+  <input id="use-eeg" type="checkbox" hidden>
+</aside>

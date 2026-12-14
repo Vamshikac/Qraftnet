@@ -3,8 +3,8 @@ import { buildSessionSummary, webcamSummary } from "./session.js";
 const frame = document.getElementById("game");
 const eegEnabled = document.getElementById("use-eeg");
 const status = document.getElementById("status");
-const details = document.getElementById("summary");
-const download = document.getElementById("download");
+const details = document.getElementById("summary-data") ?? document.getElementById("summary");
+const download = document.getElementById("download-summary") ?? document.getElementById("download");
 const API = "/api/eeg/v1/";
 const EEG_DURATION_S = 420;
 let current, latestSummary;
@@ -92,8 +92,8 @@ function stopOnExit(session) {
   }
 }
 
-frame.addEventListener("load", () => {
-  if (!frame.contentDocument?.getElementById("launch")) return;
+function bindGame(gameWindow) {
+  if (!gameWindow.document.getElementById("launch")) return;
   if (current && !current.ending) {
     const previous = current;
     work = work.then(() => stopOnExit(previous));
@@ -101,7 +101,6 @@ frame.addEventListener("load", () => {
     eegEnabled.disabled = false;
     status.textContent = "Game reloaded. Begin a new demo session.";
   }
-  const gameWindow = frame.contentWindow;
   const gameClock = gameWindow.performance;
   gameWindow.addEventListener("astro-rescue:anchor", event => {
     if (event.detail.eventType !== "session_start" || current?.id === event.detail.sessionId) return;
@@ -120,11 +119,12 @@ frame.addEventListener("load", () => {
     if (!current) current = { id, clock: gameClock, probes: [], useEEG: false, eegReason: "start_anchor_not_observed" };
     const session = current;
     if (session.ending) return;
+    window.dispatchEvent(new CustomEvent("qraftnet:before-session-summary", { detail: { session_id: id } }));
     session.ending = true;
     setStatus(session, "Preparing session summary…");
     work = work.then(() => finalize(session, event.detail));
   });
-});
+}
 
 window.qraftnetDemo = Object.freeze({
   activeSessionId: () => current && !current.ending ? current.id : null,
@@ -134,6 +134,7 @@ window.qraftnetDemo = Object.freeze({
     const observation = webcamSummary(input, current.id);
     current.webcam = input == null ? null : {
       schema: observation.schema, session_id: current.id, metrics: observation.metrics ?? [],
+      ...(observation.scored ? { scored: observation.scored } : {}),
     };
   },
 });
@@ -146,4 +147,9 @@ download.addEventListener("click", () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-frame.src = "/game/";
+if (frame) {
+  frame.addEventListener("load", () => bindGame(frame.contentWindow));
+  frame.src = "/game/";
+} else {
+  bindGame(window);
+}

@@ -23,6 +23,7 @@ const referenceMessages = {
 const statusMessages = { idle: "Camera off", starting: "Starting camera processing…",
   running: "Camera active", stopped: "Camera stopped" };
 const percentage = value => value == null ? "—" : `${(100 * value).toFixed(1)}%`;
+let lastReadiness;
 
 function render(snapshot) {
   const running = snapshot.status === "running";
@@ -38,6 +39,15 @@ function render(snapshot) {
   get("download").disabled = !snapshot.sessionId || !snapshot.sampled;
   get("sampled").textContent = snapshot.sampled;
   get("usable").textContent = percentage(snapshot.sampled ? snapshot.usable / snapshot.sampled : null);
+  get("faces").textContent = !running || snapshot.faces == null ? "Not checked"
+    : snapshot.faces === 0 ? "No face" : snapshot.faces === 1 ? "One face" : "Multiple faces";
+  get("frame-quality").textContent = !running || !snapshot.lastFrame ? "Not sampled"
+    : snapshot.lastFrame === "passed" ? "Passed" : snapshot.lastFrame.replaceAll("_", " ");
+  get("observation").textContent = !running || !snapshot.sampled ? "Unavailable"
+    : snapshot.headAngles ? "Frame checks and angles" : "Frame checks available";
+  for (const axis of ["yaw", "pitch", "roll"]) {
+    get(axis).textContent = running && snapshot.headAngles ? `${snapshot.headAngles[axis].toFixed(1)}°` : "—";
+  }
   get("neutral").textContent = percentage(snapshot.nearReferenceFraction);
   get("movement").textContent = snapshot.meanHeadStepDeg == null ? "—" : `${snapshot.meanHeadStepDeg.toFixed(1)}°`;
   get("reference-status").textContent = referenceMessages[snapshot.referenceStatus];
@@ -46,6 +56,11 @@ function render(snapshot) {
     item.textContent = `${reason.replaceAll("_", " ")} · ${count}`;
     return item;
   }));
+  const readiness = `${snapshot.status}:${snapshot.referenceStatus}`;
+  if (lastReadiness !== readiness) {
+    lastReadiness = readiness;
+    window.dispatchEvent(new Event("qraftnet:webcam-state"));
+  }
 }
 
 function drawLandmarks(points) {
@@ -94,7 +109,13 @@ window.addEventListener("pagehide", releaseCamera);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseCamera(); });
 window.qraftnetWebcam = Object.freeze({
   beginSession: capture.beginSession,
+  beginRound: capture.beginRound,
+  endRound: capture.endRound,
   summaryFor: capture.summaryFor,
+  readiness: () => {
+    const { status, referenceStatus } = capture.snapshot();
+    return { status, referenceStatus };
+  },
   activeSessionId: () => capture.snapshot().status === "running" ? capture.snapshot().sessionId : null,
   stop: releaseCamera,
 });

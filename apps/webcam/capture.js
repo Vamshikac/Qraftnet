@@ -1,4 +1,5 @@
 import { createObservations, frameQuality, FRAME_INTERVAL_MS, poseQuality, summaryPacket } from "./observations.js";
+import { createScoredObservations } from "./scored-observations.js";
 
 export async function localPoseDetector() {
   const base = new URL("./vendor/", import.meta.url);
@@ -21,6 +22,7 @@ export function createCapture(video, {
   canvas.height = 48;
   const pixels = canvas.getContext("2d", { willReadFrequently: true });
   let observations = createObservations();
+  let scored;
   let status = "idle", reason = null, sessionId = null, version = 0;
   let stream, detector, cancelFrame, lastSample, lastMediaTime;
 
@@ -55,8 +57,11 @@ export function createCapture(video, {
           const quality = frameQuality(pixels.getImageData(0, 0, canvas.width, canvas.height).data,
                                        video.videoWidth, video.videoHeight);
           const result = quality.reason ? null : detector.detectForVideo(video, now);
-          observations.add(now, quality.reason ? { reason: quality.reason, pose: null } : poseQuality(result));
           const faces = result?.faceLandmarks;
+          const measured = quality.reason ? { reason: quality.reason, frameReason: quality.reason, pose: null }
+            : { ...poseQuality(result), faces: faces?.length ?? 0 };
+          const relative = observations.add(now, measured);
+          scored?.add(performance.timeOrigin + now, measured, relative);
           onPreviewLandmarks?.(faces?.length === 1 ? faces[0] : null);
           onChange(snapshot());
         } catch {
@@ -81,6 +86,7 @@ export function createCapture(video, {
   async function start() {
     if (status === "starting" || status === "running") return;
     observations = createObservations();
+    scored = null;
     sessionId = null;
     lastSample = -Infinity;
     lastMediaTime = -1;
@@ -137,11 +143,12 @@ export function createCapture(video, {
 
   return {
     start, stop, snapshot,
-    beginSession(id) {
+    beginSession(id, { preserveNeutral = false, scoredRounds = false } = {}) {
       if (status !== "running") throw new Error("Start an opted-in camera capture first.");
       summaryPacket(id, observations.snapshot());
       if (id === sessionId) return;
-      observations = createObservations();
+      observations = observations.forNewSession(preserveNeutral);
+      scored = scoredRounds ? createScoredObservations(observations.snapshot().referenceStatus === "ready") : null;
       sessionId = id;
       onChange(snapshot());
     },
@@ -150,9 +157,16 @@ export function createCapture(video, {
       observations.beginReference(performance.now());
       onChange(snapshot());
     },
+    beginRound(id, start, duration) {
+      scored?.begin(id, start, duration);
+    },
+    endRound(id) {
+      scored?.end(id);
+    },
     summaryFor(id) {
       if (!sessionId || id !== sessionId) throw new Error("The camera summary belongs to a different session.");
-      return summaryPacket(id, observations.snapshot());
+      const packet = summaryPacket(id, observations.snapshot());
+      return scored ? { ...packet, scored: scored.snapshot() } : packet;
     },
   };
 }

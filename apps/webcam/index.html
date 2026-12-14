@@ -38,10 +38,17 @@
         <h2 id="quality-title">Observation quality</h2>
         <dl>
           <div><dt>Sampled frames</dt><dd id="sampled">0</dd></div>
-          <div><dt>Usable pose fraction</dt><dd id="usable">—</dd></div>
+          <div><dt>Face detection</dt><dd id="faces">Not checked</dd><p>Faces in the latest sampled frame that passed image checks.</p></div>
+          <div><dt>Tracking coverage</dt><dd id="usable">—</dd><p>Share of sampled frames with one usable head pose.</p></div>
+          <div><dt>Frame quality</dt><dd id="frame-quality">Not sampled</dd><p>Latest resolution, brightness and contrast check.</p></div>
+          <div><dt>Observation availability</dt><dd id="observation">Unavailable</dd><p>Whether sampled measurements or head pose are available.</p></div>
+          <div><dt>Head yaw · left/right turn</dt><dd id="yaw">—</dd></div>
+          <div><dt>Head pitch · up/down tilt</dt><dd id="pitch">—</dd></div>
+          <div><dt>Head roll · side tilt</dt><dd id="roll">—</dd></div>
           <div><dt>Near neutral reference</dt><dd id="neutral">—</dd></div>
           <div><dt>Mean adjacent head movement</dt><dd id="movement">—</dd></div>
         </dl>
+        <p>Head angles are signed degrees relative to the neutral reference. Mirroring affects the preview only.</p>
         <p id="reference-status">Face the screen and hold still while setting a neutral reference.</p>
         <ul id="rejections" aria-label="Frame exclusions"></ul>
         <p class="scope">These technical observations describe head movement and framing. Gaze, attention, and clinical status are outside this demo.</p>
